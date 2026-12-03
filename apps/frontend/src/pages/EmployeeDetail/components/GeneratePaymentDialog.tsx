@@ -27,6 +27,8 @@ interface GeneratePaymentDialogProps {
   open: boolean;
   onClose: () => void;
   employee: Employee;
+  /** Slips this employee already has (one per quincena). */
+  existingPayments?: Payment[];
   onCreated: (payment: Payment) => void;
 }
 
@@ -42,6 +44,7 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
   open,
   onClose,
   employee,
+  existingPayments = [],
   onCreated,
 }) => {
   const theme = useTheme();
@@ -54,6 +57,20 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
   const [breakdown, setBreakdown] = useState<PaymentBreakdown | null>(null);
   const [isLoadingBreakdown, setIsLoadingBreakdown] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const hasSlip = (y: number, q: number) =>
+    existingPayments.some((item) => item.year === y && item.biweekNumber === q);
+  const alreadyExists = hasSlip(year, biweekNumber);
+
+  // On open, preselect the most recent quincena that still has no slip.
+  useEffect(() => {
+    if (!open) return;
+    let q = currentBiweek;
+    while (q > 1 && hasSlip(currentYear, q)) q -= 1;
+    setYear(currentYear);
+    setBiweekNumber(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -89,7 +106,7 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
         year,
         notes: notes.trim() || null,
       });
-      showNotification("Comprobante generado", { severity: "success" });
+      showNotification("Boleta creada", { severity: "success" });
       onCreated(created);
       onClose();
     } catch (error) {
@@ -107,7 +124,7 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
     <DialogComponent
       open={open}
       onClose={isSubmitting ? () => undefined : onClose}
-      title="Generar comprobante de pago"
+      title="Nueva boleta manual"
       subtitle={employeeName}
       icon={<IconReceipt />}
       paperSx={{ maxWidth: 680, width: "100%" }}
@@ -126,16 +143,21 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
           <Button
             variant="contained"
             onClick={() => void handleSubmit()}
-            disabled={!breakdown || isLoadingBreakdown || isSubmitting}
+            disabled={!breakdown || isLoadingBreakdown || isSubmitting || alreadyExists}
             startIcon={isSubmitting ? <DotsLoader size="xs" color="currentColor" /> : undefined}
             fullWidth={isSmallScreen}
           >
-            Generar
+            Crear boleta
           </Button>
         </Box>
       }
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
+        <Alert severity="info" icon={false}>
+          Las boletas se crean <strong>automáticamente</strong> cada quincena con las horas
+          registradas. Usa esta opción solo para crear a mano la boleta de una quincena que aún no
+          tiene una (por ejemplo, una anterior).
+        </Alert>
         <Grid container spacing={2}>
           <Grid item xs={5} sm={4}>
             <PlaceholderSelect
@@ -162,11 +184,18 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
               {Array.from({ length: 24 }, (_, index) => index + 1).map((value) => (
                 <MenuItem key={value} value={value}>
                   Q{value} · {formatBoletaPeriod(getPeriodEndISO(value, year))}
+                  {hasSlip(year, value) ? " · ya tiene boleta" : ""}
                 </MenuItem>
               ))}
             </PlaceholderSelect>
           </Grid>
         </Grid>
+
+        {alreadyExists && (
+          <Alert severity="warning">
+            Esta quincena ya tiene boleta. Ábrela desde la tabla para revisarla o editarla.
+          </Alert>
+        )}
 
         {isLoadingBreakdown && !breakdown ? (
           <Box sx={{ display: "flex", justifyContent: "center", py: 5 }}>
@@ -198,8 +227,8 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
               />
             </Box>
             <Typography variant="caption" sx={{ color: "text.secondary" }}>
-              Kilometraje, Otros y Rebajos empiezan en ¢0,00: edítalos en el comprobante después de
-              generarlo.
+              Kilometraje, Otros y Rebajos empiezan en ¢0,00: edítalos en la boleta después de
+              crearla.
             </Typography>
           </>
         ) : null}
