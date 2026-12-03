@@ -567,7 +567,7 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
                   extraDraft.map((row, index) => {
                     const rowInvalid = !isBlankExtra(row) && !isValidExtra(row);
                     return (
-                      <Box key={index} sx={{ display: "flex", gap: 1, alignItems: "flex-start" }}>
+                      <Box key={index} sx={{ display: "flex", gap: 1, alignItems: "flex-end" }}>
                         <TextField
                           size="small"
                           label="Concepto"
@@ -591,7 +591,7 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
                           <IconButton
                             aria-label={`Quitar fila ${index + 1}`}
                             onClick={() => removeExtra(index)}
-                            sx={{ mt: 0.25 }}
+                            sx={{ mb: 1.75 }}
                           >
                             <IconTrash size={18} />
                           </IconButton>
