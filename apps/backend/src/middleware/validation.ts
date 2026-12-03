@@ -722,6 +722,17 @@ export const paymentUpdateRules = [
   amountField("others"),
   amountField("socialCharges"),
   amountField("deductions"),
+  body("extraItems")
+    .optional()
+    .isArray({ max: 20 })
+    .withMessage("extraItems debe ser una lista de hasta 20 filas"),
+  body("extraItems.*.label")
+    .trim()
+    .isLength({ min: 1, max: 100 })
+    .withMessage("Cada fila adicional necesita un texto (máx. 100 caracteres)"),
+  body("extraItems.*.amount")
+    .isFloat({ min: -999999999, max: 999999999 })
+    .withMessage("Cada fila adicional necesita una cantidad válida"),
   body("automaticFields")
     .optional()
     .isArray({ max: 6 })

@@ -70,6 +70,33 @@ export interface PaymentBreakdown extends PaymentAmounts {
   manualFields: AmountField[];
 }
 
+// Free-form rows added by hand to a slip. The amount is signed: positive adds
+// to the total, negative subtracts from it.
+export interface ExtraItem {
+  label: string;
+  amount: number;
+}
+
+/** Keeps only well-formed rows (non-empty label, finite amount, 2 decimals). */
+export const normalizeExtraItems = (value: unknown): ExtraItem[] =>
+  Array.isArray(value)
+    ? value
+        .filter(
+          (item) =>
+            item &&
+            typeof item.label === "string" &&
+            item.label.trim() !== "" &&
+            Number.isFinite(Number(item.amount)),
+        )
+        .map((item) => ({
+          label: item.label.trim().slice(0, 100),
+          amount: round2(Number(item.amount)),
+        }))
+    : [];
+
+export const sumExtraItems = (items: ExtraItem[]): number =>
+  round2(items.reduce((sum, item) => sum + item.amount, 0));
+
 // total = earnings (ordinario + extraordinario + kilometraje + otros)
 //       − deductions (cargas sociales + rebajos)
 export const computeTotalPayable = (amounts: PaymentAmounts): number =>

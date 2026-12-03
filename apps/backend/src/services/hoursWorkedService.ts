@@ -5,6 +5,7 @@ import { Schedule } from "../models/Schedule";
 import { parseCalendarDate } from "./summaryRecalculationService";
 import { paginate, getPaginationParams, getSearchParam, QueryParams } from "../utils/pagination";
 import { notifyEmployeeUser } from "./notificationService";
+import { syncPaymentWithHours } from "./paymentService";
 
 // Returns a YYYY-MM-DD string from a Date (local calendar day).
 const toDateStr = (date: Date): string => {
@@ -113,12 +114,14 @@ export const createHoursWorked = async (data: Omit<HoursWorked, "id">) => {
   if (existing) {
     await existing.update({ scheduleId: data.scheduleId, date: dateStr });
     await existing.reload();
+    await syncPaymentWithHours(data.employeeId, dateStr);
     return existing;
   }
 
   try {
     const newHoursWorked = await HoursWorked.create({ ...data, date: dateStr });
     await newHoursWorked.reload();
+    await syncPaymentWithHours(data.employeeId, dateStr);
 
     const label = await scheduleLabelFor(data.scheduleId as number | undefined);
     await notifyEmployeeUser(data.employeeId, {
@@ -153,6 +156,12 @@ export const updateHoursWorked = async (id: number, data: Omit<HoursWorked, "id"
   await HoursWorked.update(data, { where: { id } });
   const updated = await HoursWorked.findByPk(id);
 
+  // The quincena the shift left and the one it landed in both change.
+  if (previous) await syncPaymentWithHours(previous.employeeId, previous.date);
+  if (updated && (!previous || updated.date !== previous.date)) {
+    await syncPaymentWithHours(updated.employeeId, updated.date);
+  }
+
   if (
     previous &&
     updated &&
@@ -178,6 +187,7 @@ export const deleteHoursWorked = async (id: number) => {
   const row = await HoursWorked.findByPk(id);
   if (!row) return 0;
   await HoursWorked.destroy({ where: { id } });
+  await syncPaymentWithHours(row.employeeId, row.date);
   await notifyEmployeeUser(row.employeeId, {
     source: `schedule-assignment-removed:${id}`,
     title: "Te quitaron un turno",

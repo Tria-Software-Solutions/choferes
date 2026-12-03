@@ -1,5 +1,9 @@
 
 // Mock HoursWorked model - service uses named import: import { HoursWorked } from "../models/HoursWorked"
+jest.mock("../services/paymentService", () => ({
+  syncPaymentWithHours: jest.fn().mockResolvedValue(undefined),
+}));
+
 jest.mock("../models/HoursWorked", () => {
   const mockFunctions = {
     findAndCountAll: jest.fn(),
