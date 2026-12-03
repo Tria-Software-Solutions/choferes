@@ -71,6 +71,10 @@ export const boletaRows = (payment: Payment): Array<{ label: string; value: stri
       label,
       value: formatColones(Number(payment[field] ?? 0)),
     })),
+    ...(payment.extraItems ?? []).map((item) => ({
+      label: item.label,
+      value: formatColones(Number(item.amount) || 0),
+    })),
     { label: "Total a pagar", value: formatColones(Number(payment.totalPayable ?? 0)) },
   ];
 };

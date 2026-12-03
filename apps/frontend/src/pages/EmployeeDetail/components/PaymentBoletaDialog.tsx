@@ -7,17 +7,16 @@ import {
   TextField,
   Tooltip,
   Typography,
-  useMediaQuery,
   useTheme,
 } from "@mui/material";
 import {
   IconArrowBackUp,
+  IconPlus,
+  IconTrash,
   IconDownload,
   IconMail,
   IconPencil,
   IconReceipt,
-  IconRefresh,
-  IconSparkles,
 } from "@tabler/icons-react";
 import {
   Payment,
@@ -28,7 +27,6 @@ import {
 } from "../../../models/Payment";
 import { AppDispatch } from "../../../store/store";
 import {
-  recalculatePayment,
   sendPaymentEmail,
   updatePayment,
 } from "../../../store/slices/paymentSlice";
@@ -86,11 +84,31 @@ const totalOf = (amounts: PaymentAmounts) =>
   );
 
 const parseAmount = (raw: string): number | null => {
-  const normalized = raw.replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+  const normalized = raw
+    .replace(/\s/g, "")
+    .replace(/\.(?=\d{3}(\D|$))/g, "")
+    .replace(",", ".");
   if (normalized === "") return 0;
   const value = Number(normalized);
   return Number.isFinite(value) && value >= 0 ? value : null;
 };
+
+// Free-form rows accept negative amounts (they subtract from the total).
+const parseSignedAmount = (raw: string): number | null => {
+  const trimmed = raw.trim();
+  const negative = trimmed.startsWith("-");
+  const value = parseAmount(negative ? trimmed.slice(1) : trimmed);
+  return value === null ? null : negative ? -value : value;
+};
+
+interface ExtraDraft {
+  label: string;
+  amount: string;
+}
+
+const isBlankExtra = (row: ExtraDraft) => row.label.trim() === "" && row.amount.trim() === "";
+const isValidExtra = (row: ExtraDraft) =>
+  row.label.trim() !== "" && row.amount.trim() !== "" && parseSignedAmount(row.amount) !== null;
 
 /**
  * Automatic value of each concept, mirroring the server rules with the data
@@ -107,7 +125,7 @@ const resolvePreview = (
   const hours = payment.hoursWorked ?? null;
   const overtimeHours = payment.overtimeHours ?? 0;
   const pick = (field: PaymentAmountField, automatic: number | null) =>
-    manual.has(field) ? parseAmount(draft[field]) ?? 0 : automatic ?? stored[field];
+    manual.has(field) ? (parseAmount(draft[field]) ?? 0) : (automatic ?? stored[field]);
 
   const regularSalary = pick(
     "regularSalary",
@@ -142,7 +160,6 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
   const dispatch = useDispatch<AppDispatch>();
   const theme = useTheme();
   const { colors, borders } = theme.tokens;
-  const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const { userPermissions } = useAuthContext();
   const { showNotification } = useAppNotifications();
 
@@ -155,8 +172,10 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
     {} as Record<PaymentAmountField, string>,
   );
   const [manual, setManual] = useState<Set<PaymentAmountField>>(new Set());
+  const [extraDraft, setExtraDraft] = useState<ExtraDraft[]>([]);
+  const [confirmSend, setConfirmSend] = useState(false);
   const [notesDraft, setNotesDraft] = useState("");
-  const [busy, setBusy] = useState<"save" | "send" | "download" | "recalc" | null>(null);
+  const [busy, setBusy] = useState<"save" | "send" | "download" | null>(null);
 
   useEffect(() => {
     setCurrent(payment);
@@ -172,13 +191,23 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
       ? `Empleado #${current.employeeId}`
       : "";
   const employeeEmail = current?.employee?.email ?? null;
-  const status = current ? PAYMENT_STATUS[current.status] ?? PAYMENT_STATUS.pending : null;
+  const status = current ? (PAYMENT_STATUS[current.status] ?? PAYMENT_STATUS.pending) : null;
 
   const previewAmounts = useMemo(
-    () => (current ? (editing ? resolvePreview(current, manual, draft) : amountsOf(current)) : null),
+    () =>
+      current ? (editing ? resolvePreview(current, manual, draft) : amountsOf(current)) : null,
     [current, editing, manual, draft],
   );
-  const previewTotal = previewAmounts ? totalOf(previewAmounts) : 0;
+  const extraSum = editing
+    ? round2(extraDraft.reduce((sum, row) => sum + (parseSignedAmount(row.amount) ?? 0), 0))
+    : 0;
+  const previewTotal = previewAmounts
+    ? editing
+      ? round2(totalOf(previewAmounts) + extraSum)
+      : round2(Number(current?.totalPayable) || totalOf(previewAmounts))
+    : 0;
+  const invalidExtra =
+    editing && extraDraft.some((row) => !isBlankExtra(row) && !isValidExtra(row));
   const invalidField = editing
     ? PAYMENT_CONCEPTS.find(({ field }) => manual.has(field) && parseAmount(draft[field]) === null)
     : undefined;
@@ -192,6 +221,12 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
       ) as Record<PaymentAmountField, string>,
     );
     setManual(new Set(current.manualFields ?? []));
+    setExtraDraft(
+      (current.extraItems ?? []).map((item) => ({
+        label: item.label,
+        amount: Number(item.amount).toFixed(2),
+      })),
+    );
     setNotesDraft(current.notes ?? "");
     setEditing(true);
   };
@@ -209,8 +244,14 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
     });
   };
 
+  const updateExtra = (index: number, patch: Partial<ExtraDraft>) =>
+    setExtraDraft((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+
+  const removeExtra = (index: number) =>
+    setExtraDraft((prev) => prev.filter((_, i) => i !== index));
+
   const handleSave = async () => {
-    if (!current || invalidField) return;
+    if (!current || invalidField || invalidExtra) return;
     const stored = new Set(current.manualFields ?? []);
     const input: Record<string, unknown> = {};
     manual.forEach((field) => {
@@ -218,6 +259,12 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
     });
     const automaticFields = Array.from(stored).filter((field) => !manual.has(field));
     if (automaticFields.length > 0) input.automaticFields = automaticFields;
+    const extraItems = extraDraft
+      .filter((row) => !isBlankExtra(row))
+      .map((row) => ({ label: row.label.trim(), amount: parseSignedAmount(row.amount) ?? 0 }));
+    if (JSON.stringify(extraItems) !== JSON.stringify(current.extraItems ?? [])) {
+      input.extraItems = extraItems;
+    }
     if ((current.notes ?? "") !== notesDraft) input.notes = notesDraft.trim() || null;
 
     setBusy("save");
@@ -228,22 +275,6 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
       showNotification("Boleta actualizada", { severity: "success" });
     } catch (error) {
       showNotification(errorMessage(error, "No se pudo guardar la boleta"), { severity: "error" });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const handleRecalculate = async () => {
-    if (!current) return;
-    setBusy("recalc");
-    try {
-      const updated = await dispatch(recalculatePayment(current.id)).unwrap();
-      merge(updated);
-      showNotification("Montos automáticos actualizados con las horas registradas", {
-        severity: "success",
-      });
-    } catch (error) {
-      showNotification(errorMessage(error, "No se pudo recalcular"), { severity: "error" });
     } finally {
       setBusy(null);
     }
@@ -272,6 +303,7 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
       const attachment = await buildPaymentSlipBase64(current);
       const updated = await dispatch(sendPaymentEmail({ id: current.id, ...attachment })).unwrap();
       merge(updated);
+      setConfirmSend(false);
       showNotification(`Comprobante enviado a ${employeeEmail}`, { severity: "success" });
     } catch (error) {
       showNotification(errorMessage(error, "No se pudo enviar la boleta"), { severity: "error" });
@@ -298,7 +330,10 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
             borderRadius: "5px",
             border: `1px solid ${invalid ? "#dc2626" : isManual ? "#a5b4fc" : "#e4e4e7"}`,
             backgroundColor: isManual ? "#eef2ff" : "#fafafa",
-            "&:focus-within": { borderColor: "#4f46e5", boxShadow: "0 0 0 3px rgba(79,70,229,0.15)" },
+            "&:focus-within": {
+              borderColor: "#4f46e5",
+              boxShadow: "0 0 0 3px rgba(79,70,229,0.15)",
+            },
           }}
         >
           <Box component="span" sx={{ color: "#71717a" }}>
@@ -335,31 +370,22 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
               <IconArrowBackUp size={16} />
             </IconButton>
           </Tooltip>
-        ) : (
-          <Tooltip title="Calculado automáticamente">
-            <Box
-              component="span"
-              sx={{
-                display: { xs: "none", sm: "inline-flex" },
-                alignItems: "center",
-                gap: 0.25,
-                fontSize: "0.625rem",
-                fontWeight: 700,
-                letterSpacing: "0.04em",
-                textTransform: "uppercase",
-                color: "#71717a",
-                width: 50,
-              }}
-            >
-              <IconSparkles size={12} /> Auto
-            </Box>
-          </Tooltip>
-        )}
+        ) : null}
       </Box>
     );
   };
 
-  const manualList = (current?.manualFields ?? []).map((field) => FIELD_LABEL[field]).filter(Boolean);
+  // Rows shown on the paper: while editing they follow the draft live, so the
+  // preview is exactly what the PDF and the email will contain.
+  const previewExtraItems = editing
+    ? extraDraft
+        .filter(isValidExtra)
+        .map((row) => ({ label: row.label.trim(), amount: parseSignedAmount(row.amount) ?? 0 }))
+    : (current?.extraItems ?? []);
+
+  const manualList = (current?.manualFields ?? [])
+    .map((field) => FIELD_LABEL[field])
+    .filter(Boolean);
   const rate = current?.hourlyRate ?? current?.employee?.hourlyRate ?? null;
 
   const actions = current && (
@@ -384,7 +410,7 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
           <Button
             variant="contained"
             onClick={() => void handleSave()}
-            disabled={busy === "save" || Boolean(invalidField)}
+            disabled={busy === "save" || Boolean(invalidField) || invalidExtra}
             startIcon={busy === "save" ? <DotsLoader size="xs" color="currentColor" /> : undefined}
           >
             Guardar cambios
@@ -392,28 +418,15 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
         </>
       ) : (
         <>
-          {canEdit && current.status !== "cancelled" ? (
-            <Tooltip title="Actualiza los montos automáticos con las horas registradas; lo editado a mano se conserva">
-              <span>
-                <Button
-                  variant="text"
-                  startIcon={
-                    busy === "recalc" ? <DotsLoader size="xs" color="currentColor" /> : <IconRefresh size={16} />
-                  }
-                  onClick={() => void handleRecalculate()}
-                  disabled={busy !== null}
-                  fullWidth={isSmallScreen}
-                >
-                  Recalcular
-                </Button>
-              </span>
-            </Tooltip>
-          ) : null}
           <Box sx={{ flex: 1, display: { xs: "none", sm: "block" } }} />
           <Button
             variant="outlined"
             startIcon={
-              busy === "download" ? <DotsLoader size="xs" color="currentColor" /> : <IconDownload size={16} />
+              busy === "download" ? (
+                <DotsLoader size="xs" color="currentColor" />
+              ) : (
+                <IconDownload size={16} />
+              )
             }
             onClick={() => void handleDownload()}
             disabled={busy !== null}
@@ -433,8 +446,14 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
           {canSend && current.status !== "cancelled" && (
             <Button
               variant="contained"
-              startIcon={busy === "send" ? <DotsLoader size="xs" color="currentColor" /> : <IconMail size={16} />}
-              onClick={() => void handleSend()}
+              startIcon={
+                busy === "send" ? (
+                  <DotsLoader size="xs" color="currentColor" />
+                ) : (
+                  <IconMail size={16} />
+                )
+              }
+              onClick={() => setConfirmSend(true)}
               disabled={busy !== null || !employeeEmail}
             >
               {current.status === "sent" ? "Reenviar" : "Enviar por correo"}
@@ -445,111 +464,209 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
     </Box>
   );
 
+  const alreadySent = Boolean(current?.status === "sent" || current?.emailSentAt);
+
   return (
-    <DialogComponent
-      open={open}
-      onClose={busy ? () => undefined : onClose}
-      title={editing ? "Editar comprobante" : "Comprobante de pago"}
-      subtitle={current ? `${employeeName} · Quincena ${current.biweekNumber} de ${current.year}` : undefined}
-      icon={<IconReceipt />}
-      paperSx={{ maxWidth: 720, width: "100%" }}
-      actions={actions}
-    >
-      {!current || !previewAmounts ? (
-        <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
-          <DotsLoader size="md" />
-        </Box>
-      ) : (
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 0.5 }}>
-          {/* Slip facts: status, origin, the hours the amounts come from */}
-          <Box
-            sx={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: 1,
-              p: 1.25,
-              borderRadius: "10px",
-              border: borders.hairline,
-              backgroundColor: colors.surfaceSunken,
-            }}
-          >
-            {status && <StatusBadge label={status.label} tone={status.tone} size="small" />}
-            {current.autoGenerated && (
-              <StatusBadge label="Generada automáticamente" tone="accent" size="small" icon={<IconSparkles size={12} />} />
-            )}
-            {manualList.length > 0 && (
-              <StatusBadge label={`Editado a mano: ${manualList.join(", ")}`} tone="info" size="small" />
-            )}
-            <Typography variant="caption" sx={{ color: colors.textMuted, ml: { sm: "auto" } }}>
-              {getBiweeklyPeriodLabel(current.biweekNumber, current.year)}
-              {current.hoursWorked != null && ` · ${current.hoursWorked} h`}
-              {current.overtimeHours ? ` (${current.overtimeHours} h extra)` : ""}
-              {rate != null && ` · ${formatMoney(rate, "CRC")}/h`}
-            </Typography>
+    <>
+      <DialogComponent
+        open={open}
+        onClose={busy ? () => undefined : onClose}
+        title={editing ? "Editar comprobante" : "Comprobante de pago"}
+        subtitle={
+          current
+            ? `${employeeName} · Quincena ${current.biweekNumber} de ${current.year}`
+            : undefined
+        }
+        icon={<IconReceipt />}
+        paperSx={{ maxWidth: 720, width: "100%" }}
+        actions={actions}
+      >
+        {!current || !previewAmounts ? (
+          <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
+            <DotsLoader size="md" />
           </Box>
+        ) : (
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 0.5 }}>
+            {/* Slip facts: status, origin, the hours the amounts come from */}
+            <Box
+              sx={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: 1,
+                p: 1.25,
+                borderRadius: "10px",
+                border: borders.hairline,
+                backgroundColor: colors.surfaceSunken,
+              }}
+            >
+              {status && <StatusBadge label={status.label} tone={status.tone} size="small" />}
+              {manualList.length > 0 && (
+                <StatusBadge
+                  label={`Editado a mano: ${manualList.join(", ")}`}
+                  tone="info"
+                  size="small"
+                />
+              )}
+              <Typography variant="caption" sx={{ color: colors.textMuted, ml: { sm: "auto" } }}>
+                {getBiweeklyPeriodLabel(current.biweekNumber, current.year)}
+                {current.hoursWorked != null && ` · ${current.hoursWorked} h`}
+                {current.overtimeHours ? ` (${current.overtimeHours} h extra)` : ""}
+                {rate != null && ` · ${formatMoney(rate, "CRC")}/h`}
+              </Typography>
+            </Box>
 
-          {editing && (
-            <Typography variant="body2" sx={{ color: colors.textMuted }}>
-              Escribe sobre cualquier monto para fijarlo a mano; los demás siguen calculándose
-              solos con las horas registradas. Usa{" "}
-              <Box component="span" sx={{ display: "inline-flex", verticalAlign: "middle" }}>
-                <IconArrowBackUp size={14} />
-              </Box>{" "}
-              para devolver un monto a automático.
-            </Typography>
-          )}
+            {editing && (
+              <Typography variant="body2" sx={{ color: colors.textMuted }}>
+                Escribe sobre cualquier monto para fijarlo a mano; los demás siguen calculándose
+                solos con las horas registradas. Usa{" "}
+                <Box component="span" sx={{ display: "inline-flex", verticalAlign: "middle" }}>
+                  <IconArrowBackUp size={14} />
+                </Box>{" "}
+                para devolver un monto a automático.
+              </Typography>
+            )}
 
-          <BoletaDocument
-            employeeName={employeeName}
-            periodEnd={getPeriodEndISO(current.biweekNumber, current.year)}
-            amounts={previewAmounts}
-            total={previewTotal}
-            renderAmount={editing ? renderAmountEditor : undefined}
-          />
-
-          {invalidField && (
-            <Typography variant="caption" sx={{ color: "error.main" }}>
-              {invalidField.label}: ingresa un monto válido (número mayor o igual a 0).
-            </Typography>
-          )}
-
-          {editing ? (
-            <TextField
-              label="Notas internas (no se imprimen)"
-              value={notesDraft}
-              onChange={(event) => setNotesDraft(event.target.value)}
-              multiline
-              minRows={2}
-              inputProps={{ maxLength: 2000 }}
-              fullWidth
+            <BoletaDocument
+              employeeName={employeeName}
+              periodEnd={getPeriodEndISO(current.biweekNumber, current.year)}
+              amounts={previewAmounts}
+              total={previewTotal}
+              renderAmount={editing ? renderAmountEditor : undefined}
+              extraItems={previewExtraItems}
             />
-          ) : (
-            current.notes && (
-              <Box>
-                <Typography variant="caption" sx={{ color: colors.textMuted, fontWeight: 600 }}>
-                  Notas internas
-                </Typography>
-                <Typography variant="body2" sx={{ whiteSpace: "pre-wrap" }}>
-                  {current.notes}
-                </Typography>
-              </Box>
-            )
-          )}
 
-          {!editing && (
-            <Typography variant="caption" sx={{ color: colors.textMuted }}>
-              {employeeEmail
-                ? current.emailSentAt
-                  ? `Enviada a ${employeeEmail} el ${new Date(current.emailSentAt).toLocaleString("es-CR")}.`
-                  : `Se enviará a ${employeeEmail} con el PDF adjunto.`
-                : "El empleado no tiene correo registrado: agrégalo en su expediente para poder enviarla."}
-              {current.status === "pending" && current.emailSentAt && " Tiene cambios sin reenviar."}
-            </Typography>
-          )}
-        </Box>
-      )}
-    </DialogComponent>
+            {editing && (
+              <Box
+                sx={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 1,
+                  p: 1.5,
+                  borderRadius: "10px",
+                  border: borders.hairline,
+                  backgroundColor: colors.surfaceSunken,
+                }}
+              >
+                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <Typography variant="subtitle2">Filas adicionales</Typography>
+                  <Button
+                    size="small"
+                    startIcon={<IconPlus size={16} />}
+                    onClick={() => setExtraDraft((prev) => [...prev, { label: "", amount: "" }])}
+                  >
+                    Agregar fila
+                  </Button>
+                </Box>
+                {extraDraft.length === 0 ? (
+                  <Typography variant="caption" sx={{ color: colors.textMuted }}>
+                    Agrega conceptos con el texto y la cantidad que quieras. Una cantidad positiva
+                    suma al total; con signo − resta. Aparecen en la boleta, el PDF y el correo.
+                  </Typography>
+                ) : (
+                  extraDraft.map((row, index) => {
+                    const rowInvalid = !isBlankExtra(row) && !isValidExtra(row);
+                    return (
+                      <Box key={index} sx={{ display: "flex", gap: 1, alignItems: "flex-start" }}>
+                        <TextField
+                          size="small"
+                          label="Concepto"
+                          value={row.label}
+                          error={rowInvalid && row.label.trim() === ""}
+                          onChange={(event) => updateExtra(index, { label: event.target.value })}
+                          inputProps={{ maxLength: 100 }}
+                          sx={{ flex: 2 }}
+                        />
+                        <TextField
+                          size="small"
+                          label="Cantidad (¢)"
+                          value={row.amount}
+                          error={rowInvalid && parseSignedAmount(row.amount) === null}
+                          onChange={(event) => updateExtra(index, { amount: event.target.value })}
+                          inputProps={{ inputMode: "decimal" }}
+                          placeholder="0,00"
+                          sx={{ flex: 1 }}
+                        />
+                        <Tooltip title="Quitar fila">
+                          <IconButton
+                            aria-label={`Quitar fila ${index + 1}`}
+                            onClick={() => removeExtra(index)}
+                            sx={{ mt: 0.25 }}
+                          >
+                            <IconTrash size={18} />
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
+                    );
+                  })
+                )}
+                {invalidExtra && (
+                  <Typography variant="caption" sx={{ color: "error.main" }}>
+                    Cada fila necesita un texto y una cantidad válida.
+                  </Typography>
+                )}
+              </Box>
+            )}
+            {invalidField && (
+              <Typography variant="caption" sx={{ color: "error.main" }}>
+                {invalidField.label}: ingresa un monto válido (número mayor o igual a 0).
+              </Typography>
+            )}
+
+            {editing ? (
+              <TextField
+                label="Notas internas (no se imprimen)"
+                value={notesDraft}
+                onChange={(event) => setNotesDraft(event.target.value)}
+                multiline
+                minRows={2}
+                inputProps={{ maxLength: 2000 }}
+                fullWidth
+              />
+            ) : (
+              current.notes && (
+                <Box>
+                  <Typography variant="caption" sx={{ color: colors.textMuted, fontWeight: 600 }}>
+                    Notas internas
+                  </Typography>
+                  <Typography variant="body2" sx={{ whiteSpace: "pre-wrap" }}>
+                    {current.notes}
+                  </Typography>
+                </Box>
+              )
+            )}
+
+            {!editing && (
+              <Typography variant="caption" sx={{ color: colors.textMuted }}>
+                {employeeEmail
+                  ? current.emailSentAt
+                    ? `Enviada a ${employeeEmail} el ${new Date(current.emailSentAt).toLocaleString("es-CR")}.`
+                    : `Se enviará a ${employeeEmail} con el PDF adjunto.`
+                  : "El empleado no tiene correo registrado: agrégalo en su expediente para poder enviarla."}
+                {current.status === "pending" &&
+                  current.emailSentAt &&
+                  " Tiene cambios sin reenviar."}
+              </Typography>
+            )}
+          </Box>
+        )}
+      </DialogComponent>
+
+      <DialogComponent
+        open={confirmSend}
+        onClose={busy === "send" ? () => undefined : () => setConfirmSend(false)}
+        onConfirm={() => void handleSend()}
+        title={alreadySent ? "Reenviar boleta" : "Enviar boleta"}
+        message={
+          current
+            ? `${alreadySent ? "Esta boleta ya fue enviada. ¿Reenviarla" : "¿Enviar la boleta"} de la quincena ${current.biweekNumber} de ${current.year} (${formatMoney(Number(current.totalPayable) || 0)}) a ${employeeEmail ?? "—"} con el PDF adjunto?`
+            : ""
+        }
+        type="warning"
+        confirmText={alreadySent ? "Reenviar" : "Enviar"}
+        loading={busy === "send"}
+      />
+    </>
   );
 };
 

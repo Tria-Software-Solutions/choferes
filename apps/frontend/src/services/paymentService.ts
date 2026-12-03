@@ -76,6 +76,7 @@ export const updatePayment = async (
     others?: number;
     socialCharges?: number;
     deductions?: number;
+    extraItems?: Array<{ label: string; amount: number }>;
     automaticFields?: PaymentAmountField[];
   },
 ): Promise<Payment> => {

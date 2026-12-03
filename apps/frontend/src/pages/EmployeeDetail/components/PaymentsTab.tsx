@@ -16,14 +16,14 @@ import {
 } from "@mui/material";
 import ResponsiveTable from "../../../components/Table/ResponsiveTable/ResponsiveTable.component";
 import { DotsLoader } from "../../../components/Loader";
-import { IconEye, IconInbox, IconPencil, IconPlus, IconReceipt, IconRefresh, IconTrash } from "@tabler/icons-react";
+import { IconEye, IconInbox, IconMail, IconMailForward, IconPencil, IconPlus, IconReceipt, IconTrash } from "@tabler/icons-react";
 import { Employee } from "../../../models/Employee";
 import { Payment } from "../../../models/Payment";
 import { AppDispatch } from "../../../store/store";
 import {
   deletePayment,
   fetchPayments,
-  recalculatePayment,
+  sendPaymentEmail,
   selectIsLoadingPayments,
   selectPayments,
   selectPaymentsError,
@@ -42,7 +42,7 @@ import { StatusBadge } from "../../../components/Layout";
 import { formatBoletaPeriod, formatColones, getPeriodEndISO } from "../../../utils/boletaFormat";
 import { submitButton } from "../../Forms/sharedStyles";
 import SectionHeader from "./SectionHeader";
-import { getBiweeklyPeriodLabel } from "../../../utils/paymentSlipPdf";
+import { buildPaymentSlipBase64, getBiweeklyPeriodLabel } from "../../../utils/paymentSlipPdf";
 import {
   cardStackStyles,
   fillSectionPaperStyles,
@@ -88,10 +88,11 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
   const [isGenerateOpen, setIsGenerateOpen] = useState(false);
   const [boletaPayment, setBoletaPayment] = useState<Payment | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Payment | null>(null);
+  const [sendTarget, setSendTarget] = useState<Payment | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
 
   const canCreate = userPermissions.includes(PERMISSION_CODES.CREATE_PAYMENT);
-  const canEdit = userPermissions.includes(PERMISSION_CODES.EDIT_PAYMENT);
+  const canSend = userPermissions.includes(PERMISSION_CODES.SEND_PAYMENT_EMAIL);
   const canDelete = userPermissions.includes(PERMISSION_CODES.DELETE_PAYMENT);
 
   useEffect(() => {
@@ -110,15 +111,35 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
     [payments],
   );
 
-  const handleRecalculate = async (payment: Payment) => {
-    setBusyId(payment.id);
+  // Sends (or re-sends) the boleta with its PDF once the user confirmed it.
+  const handleSend = async () => {
+    if (!sendTarget) return;
+    const target = sendTarget;
+    const email = employee.email;
+    if (!email) {
+      showNotification("El empleado no tiene correo registrado", { severity: "warning" });
+      setSendTarget(null);
+      return;
+    }
+    const wasSent = target.status === "sent";
+    setBusyId(target.id);
     try {
-      await dispatch(recalculatePayment(payment.id)).unwrap();
-      showNotification("Pago recalculado", { severity: "success" });
-    } catch (error) {
-      showNotification(errorMessage(error, "No se pudo recalcular el pago"), {
-        severity: "error",
+      const attachment = await buildPaymentSlipBase64({
+        ...target,
+        employee: target.employee ?? {
+          id: employee.id,
+          firstName: employee.firstName,
+          lastName: employee.lastName,
+          email,
+        },
       });
+      await dispatch(sendPaymentEmail({ id: target.id, ...attachment })).unwrap();
+      showNotification(`Comprobante ${wasSent ? "reenviado" : "enviado"} a ${email}`, {
+        severity: "success",
+      });
+      setSendTarget(null);
+    } catch (error) {
+      showNotification(errorMessage(error, "No se pudo enviar la boleta"), { severity: "error" });
     } finally {
       setBusyId(null);
     }
@@ -256,45 +277,59 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                             justifyContent: "flex-end",
                             gap: 0.5,
                           }}
+                          onClick={(event) => event.stopPropagation()}
                         >
-                          <IconButton
-                            size="small"
-                            title="Ver boleta"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setBoletaPayment(payment);
-                            }}
-                            sx={neutralButtonStyles(theme)}
-                          >
-                            <IconEye size={16} />
-                          </IconButton>
-                          {canEdit && (
+                          {canSend && payment.status !== "cancelled" && (
+                            <Tooltip
+                              title={
+                                !employee.email
+                                  ? "El empleado no tiene correo registrado"
+                                  : payment.status === "sent"
+                                    ? "Reenviar por correo"
+                                    : "Enviar por correo"
+                              }
+                            >
+                              <span>
+                                <IconButton
+                                  size="small"
+                                  aria-label={payment.status === "sent" ? "Reenviar por correo" : "Enviar por correo"}
+                                  disabled={isBusy || !employee.email}
+                                  onClick={() => setSendTarget(payment)}
+                                  sx={neutralButtonStyles(theme)}
+                                >
+                                  {payment.status === "sent" ? (
+                                    <IconMailForward size={16} />
+                                  ) : (
+                                    <IconMail size={16} />
+                                  )}
+                                </IconButton>
+                              </span>
+                            </Tooltip>
+                          )}
+                          <Tooltip title="Ver boleta">
                             <IconButton
                               size="small"
-                              title="Recalcular"
-                              disabled={isBusy}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                void handleRecalculate(payment);
-                              }}
+                              aria-label="Ver boleta"
+                              onClick={() => setBoletaPayment(payment)}
                               sx={neutralButtonStyles(theme)}
                             >
-                              <IconRefresh size={16} />
+                              <IconEye size={16} />
                             </IconButton>
-                          )}
+                          </Tooltip>
                           {canDelete && (
-                            <IconButton
-                              size="small"
-                              title="Eliminar"
-                              disabled={isBusy}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                setDeleteTarget(payment);
-                              }}
-                              sx={deleteButtonStyles(theme)}
-                            >
-                              <IconTrash size={16} />
-                            </IconButton>
+                            <Tooltip title="Eliminar">
+                              <span>
+                                <IconButton
+                                  size="small"
+                                  aria-label="Eliminar"
+                                  disabled={isBusy}
+                                  onClick={() => setDeleteTarget(payment)}
+                                  sx={deleteButtonStyles(theme)}
+                                >
+                                  <IconTrash size={16} />
+                                </IconButton>
+                              </span>
+                            </Tooltip>
                           )}
                         </Box>
                       </TableCell>
@@ -321,6 +356,27 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
         open={Boolean(boletaPayment)}
         onClose={() => setBoletaPayment(null)}
         payment={boletaPayment}
+      />
+
+      <DialogComponent
+        open={Boolean(sendTarget)}
+        onClose={() => (busyId === null ? setSendTarget(null) : undefined)}
+        onConfirm={() => void handleSend()}
+        title={sendTarget?.status === "sent" ? "Reenviar boleta" : "Enviar boleta"}
+        message={
+          sendTarget
+            ? `${
+                sendTarget.status === "sent"
+                  ? "Esta boleta ya fue enviada. ¿Reenviarla"
+                  : "¿Enviar la boleta"
+              } de la quincena ${sendTarget.biweekNumber} de ${sendTarget.year} (${formatColones(
+                sendTarget.totalPayable,
+              )}) a ${employee.email ?? "—"} con el PDF adjunto?`
+            : ""
+        }
+        type="warning"
+        confirmText={sendTarget?.status === "sent" ? "Reenviar" : "Enviar"}
+        loading={busyId !== null && busyId === sendTarget?.id}
       />
 
       <DialogComponent
