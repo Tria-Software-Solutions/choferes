@@ -14,10 +14,18 @@ import {
   calculateBiweeklyBreakdown,
   getPayrollRules,
   isAmountField,
+  normalizeExtraItems,
+  ExtraItem,
+  round2,
+  sumExtraItems,
   PaymentBreakdown,
   PaymentOverrides,
 } from "./paymentCalculationService";
-import { getBiweeklyDates } from "./summaryRecalculationService";
+import {
+  getBiweekNumber,
+  getBiweeklyDates,
+  parseCalendarDate,
+} from "./summaryRecalculationService";
 import { ServiceError } from "../utils/errors";
 import { paginate, getPaginationParams, QueryParams } from "../utils/pagination";
 import { notifyEmployeeUser, notifyManagementRoles } from "./notificationService";
@@ -43,6 +51,7 @@ export const serializePayment = <T extends Record<string, any>>(payment: T) => {
       plain[field] = Number(plain[field]);
     }
   });
+  plain.extraItems = normalizeExtraItems(plain.extraItems);
   plain.manualFields = Array.isArray(plain.manualFields)
     ? plain.manualFields.filter(isAmountField)
     : [];
@@ -63,14 +72,16 @@ const employeeInclude = {
 };
 
 // Columns written from a breakdown (amounts + the data they came from).
-const breakdownColumns = (breakdown: PaymentBreakdown) => ({
+const breakdownColumns = (breakdown: PaymentBreakdown, extraItems: ExtraItem[] = []) => ({
   regularSalary: breakdown.regularSalary,
   overtimePay: breakdown.overtimePay,
   mileage: breakdown.mileage,
   others: breakdown.others,
   socialCharges: breakdown.socialCharges,
   deductions: breakdown.deductions,
-  totalPayable: breakdown.totalPayable,
+  // Free-form rows are part of the total, so it can never drift from them.
+  extraItems,
+  totalPayable: round2(breakdown.totalPayable + sumExtraItems(extraItems)),
   hoursWorked: breakdown.hoursWorked,
   overtimeHours: breakdown.overtimeHours,
   hourlyRate: breakdown.hourlyRate,
@@ -90,10 +101,14 @@ const manualOverrides = (payment: Payment, fields: Iterable<AmountField>): Payme
   return overrides;
 };
 
-const amountsDiffer = (payment: Payment, breakdown: PaymentBreakdown): boolean =>
-  [...AMOUNT_FIELDS, "totalPayable" as const].some(
-    (field) => Number(payment[field]) !== Number(breakdown[field]),
-  );
+const amountsDiffer = (
+  payment: Payment,
+  breakdown: PaymentBreakdown,
+  extraItems: ExtraItem[] = normalizeExtraItems(payment.extraItems),
+): boolean =>
+  AMOUNT_FIELDS.some((field) => Number(payment[field]) !== Number(breakdown[field])) ||
+  Number(payment.totalPayable) !== round2(breakdown.totalPayable + sumExtraItems(extraItems)) ||
+  JSON.stringify(normalizeExtraItems(payment.extraItems)) !== JSON.stringify(extraItems);
 
 // Fetches payments (paginated) with the employee's identity, newest period first.
 export const getPayments = async (query: QueryParams) => {
@@ -218,6 +233,8 @@ export interface UpdatePaymentInput extends PaymentOverrides {
   status?: "pending" | "cancelled";
   /** Amount fields to return to their automatic value. */
   automaticFields?: string[];
+  /** Free-form rows (replaces the stored list). */
+  extraItems?: ExtraItem[];
 }
 
 // Partial update. Typed amounts become manual; `automaticFields` returns
@@ -229,6 +246,8 @@ export const updatePayment = async (id: number, input: UpdatePaymentInput) => {
   if (!payment) return null;
 
   const { payDate, notes, status, automaticFields } = input;
+  const extraItemsInput =
+    input.extraItems !== undefined ? normalizeExtraItems(input.extraItems) : undefined;
 
   if (status !== undefined && status !== "pending" && status !== "cancelled") {
     throw new ServiceError(
@@ -245,7 +264,8 @@ export const updatePayment = async (id: number, input: UpdatePaymentInput) => {
   const typed = pickOverrides(input as unknown as Record<string, unknown>);
   const resetFields = (automaticFields ?? []).filter(isAmountField);
 
-  if (Object.keys(typed).length > 0 || resetFields.length > 0) {
+  if (Object.keys(typed).length > 0 || resetFields.length > 0 || extraItemsInput !== undefined) {
+    const extraItems = extraItemsInput ?? normalizeExtraItems(payment.extraItems);
     const manual = new Set<AmountField>(storedManualFields(payment));
     (Object.keys(typed) as AmountField[]).forEach((field) => manual.add(field));
     resetFields.forEach((field) => manual.delete(field));
@@ -264,10 +284,14 @@ export const updatePayment = async (id: number, input: UpdatePaymentInput) => {
       overrides,
     );
 
-    if (payment.status === "sent" && status === undefined && amountsDiffer(payment, breakdown)) {
+    if (
+      payment.status === "sent" &&
+      status === undefined &&
+      amountsDiffer(payment, breakdown, extraItems)
+    ) {
       updates.status = "pending";
     }
-    Object.assign(updates, breakdownColumns(breakdown));
+    Object.assign(updates, breakdownColumns(breakdown, extraItems));
   }
 
   await payment.update(updates);
@@ -302,11 +326,40 @@ export const refreshPaymentAmounts = async (payment: PaymentRecord) => {
     payment.year,
     manualOverrides(payment, storedManualFields(payment)),
   );
-  const changed = amountsDiffer(payment, breakdown);
-  const updates: Record<string, unknown> = breakdownColumns(breakdown);
+  const extraItems = normalizeExtraItems(payment.extraItems);
+  const changed = amountsDiffer(payment, breakdown, extraItems);
+  const updates: Record<string, unknown> = breakdownColumns(breakdown, extraItems);
   if (payment.status === "sent" && changed) updates.status = "pending";
   await payment.update(updates);
   return { payment, changed };
+};
+
+// Keeps the slip of the quincena that contains `date` in sync after the hours
+// of an employee changed (assigned, moved or removed shift): a pending slip is
+// refreshed (manual values kept) and a missing one is created. Sent/cancelled
+// slips are never touched. Never throws: the hours change must not fail
+// because of the payroll side effect.
+export const syncPaymentWithHours = async (
+  employeeId: number,
+  date: string | Date,
+): Promise<void> => {
+  try {
+    const day = parseCalendarDate(date);
+    const year = day.getFullYear();
+    const biweekNumber = getBiweekNumber(day);
+
+    const payment = await Payment.findOne({
+      where: { employeeId, year, biweekNumber, payPeriod: "biweekly" },
+    });
+    if (!payment) {
+      await generateBiweeklyPayments(year, biweekNumber);
+    } else if (payment.status === "pending") {
+      await refreshPaymentAmounts(payment as PaymentRecord);
+    }
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error("No se pudo sincronizar la boleta con las horas:", error);
+  }
 };
 
 // "Recalcular" from the UI: refresh automatic fields, keep manual ones.

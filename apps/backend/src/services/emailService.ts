@@ -39,6 +39,7 @@ export interface PaymentSlipEmailInput {
   others: number;
   socialCharges: number;
   deductions: number;
+  extraItems?: Array<{ label: string; amount: number }>;
   totalPayable: number;
   pdfBase64?: string | null;
   pdfFileName?: string;
@@ -111,6 +112,7 @@ export const buildPaymentSlipHtml = (input: PaymentSlipEmailInput): string => {
                 ${row("Otros", formatColones(input.others))}
                 ${row("Cargas Sociales", formatColones(input.socialCharges))}
                 ${row("Rebajos", formatColones(input.deductions))}
+                ${(input.extraItems ?? []).map((item) => row(escapeHtml(item.label), formatColones(item.amount))).join("")}
                 ${row("Total a pagar", formatColones(input.totalPayable), true)}
               </table>
 

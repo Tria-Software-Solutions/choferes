@@ -165,6 +165,7 @@ export const sendPaymentEmail = async (req: Request, res: Response) => {
       others: payment.others,
       socialCharges: payment.socialCharges,
       deductions: payment.deductions,
+      extraItems: payment.extraItems,
       totalPayable: payment.totalPayable,
       pdfBase64: pdfBase64 || null,
       pdfFileName: pdfFileName || undefined,

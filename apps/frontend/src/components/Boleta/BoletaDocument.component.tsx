@@ -3,7 +3,12 @@ import { Box } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
 import shieldLogo from "../../assets/images/boleta/logo-escudo.png";
 import brandLogo from "../../assets/images/boleta/logo-su-auto.png";
-import { PAYMENT_CONCEPTS, PaymentAmountField, PaymentAmounts } from "../../models/Payment";
+import {
+  PAYMENT_CONCEPTS,
+  PaymentAmountField,
+  PaymentAmounts,
+  PaymentExtraItem,
+} from "../../models/Payment";
 import {
   COMPANY,
   COMPANY_FOOTER_TEXT,
@@ -19,6 +24,8 @@ interface BoletaDocumentProps {
   total: number;
   /** Replaces the value cell of an amount (e.g. an input while editing). */
   renderAmount?: (field: PaymentAmountField) => React.ReactNode;
+  /** Free-form rows shown after "Rebajos" (read-only mode). */
+  extraItems?: PaymentExtraItem[];
   sx?: SxProps<Theme>;
 }
 
@@ -45,6 +52,7 @@ export const BoletaDocument: React.FC<BoletaDocumentProps> = ({
   amounts,
   total,
   renderAmount,
+  extraItems = [],
   sx,
 }) => (
   <Box
@@ -130,6 +138,16 @@ export const BoletaDocument: React.FC<BoletaDocumentProps> = ({
             </Box>
           </tr>
         ))}
+        {extraItems.map((item, index) => (
+              <tr key={`extra-${index}`}>
+                <Box component="th" scope="row" sx={{ ...cellSx, fontWeight: 700, textAlign: "left", overflowWrap: "anywhere" }}>
+                  {item.label}
+                </Box>
+                <Box component="td" sx={cellSx}>
+                  {formatColones(item.amount)}
+                </Box>
+              </tr>
+            ))}
         <tr>
           <Box component="th" scope="row" sx={{ ...cellSx, fontWeight: 700, textAlign: "left" }}>
             Total a pagar
