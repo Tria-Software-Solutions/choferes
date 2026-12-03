@@ -53,7 +53,7 @@ interface PaymentBoletaDialogProps {
 }
 
 export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; tone: StatTone }> = {
-  pending: { label: "Pendiente", tone: "warning" },
+  pending: { label: "Sin enviar", tone: "warning" },
   sent: { label: "Enviada", tone: "success" },
   cancelled: { label: "Cancelada", tone: "default" },
 };
