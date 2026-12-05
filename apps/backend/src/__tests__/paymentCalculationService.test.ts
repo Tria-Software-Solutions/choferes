@@ -114,9 +114,17 @@ describe("resolveAmounts", () => {
     expect(amounts.socialCharges).toBe(1234.56);
   });
 
+  it("aplica 10.83% de cargas sociales cuando applySocialCharges está activo", () => {
+    const { amounts, totalPayable } = resolveAmounts(80, 2000, {}, { applySocialCharges: true });
+    expect(amounts.regularSalary).toBe(160000);
+    expect(amounts.socialCharges).toBe(17328); // 160000 × 0.1083
+    expect(totalPayable).toBe(142672);
+  });
+
   it("permite ajustar las reglas por entorno", () => {
+    process.env.PAYROLL_SOCIAL_CHARGES_RATE = "0";
     process.env.PAYROLL_REGULAR_HOURS_PER_BIWEEK = "88";
-    const { amounts, overtimeHours } = resolveAmounts(90, 1000);
+    const { amounts, overtimeHours } = resolveAmounts(90, 1000, {}, { applySocialCharges: true });
     expect(overtimeHours).toBe(2);
     expect(amounts.socialCharges).toBe(0);
   });

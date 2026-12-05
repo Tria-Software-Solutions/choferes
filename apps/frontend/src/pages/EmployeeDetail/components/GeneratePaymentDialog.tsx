@@ -3,8 +3,10 @@ import {
   Alert,
   Box,
   Button,
+  FormControlLabel,
   Grid,
   MenuItem,
+  Switch,
   Typography,
   useMediaQuery,
   useTheme,
@@ -20,7 +22,7 @@ import { Payment, PaymentBreakdown } from "../../../models/Payment";
 import { createPayment, getPaymentBreakdown } from "../../../services/paymentService";
 import { getApiErrorMessage } from "../../../utils/apiError";
 import { useAppNotifications } from "../../../components/Snackbar/Snackbar.component";
-import { formatBoletaPeriod, getPeriodEndISO } from "../../../utils/boletaFormat";
+import { formatBoletaPeriod, formatColones, getPeriodEndISO } from "../../../utils/boletaFormat";
 
 interface GeneratePaymentDialogProps {
   open: boolean;
@@ -53,6 +55,7 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
   const [year, setYear] = useState(currentYear);
   const [biweekNumber, setBiweekNumber] = useState(currentBiweek);
   const [notes, setNotes] = useState("");
+  const [applySocialCharges, setApplySocialCharges] = useState(false);
   const [breakdown, setBreakdown] = useState<PaymentBreakdown | null>(null);
   const [isLoadingBreakdown, setIsLoadingBreakdown] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -68,6 +71,7 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
     while (q > 1 && hasSlip(currentYear, q)) q -= 1;
     setYear(currentYear);
     setBiweekNumber(q);
+    setApplySocialCharges(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -104,6 +108,7 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
         biweekNumber,
         year,
         notes: notes.trim() || null,
+        applySocialCharges,
       });
       showNotification("Boleta creada", { severity: "success" });
       onCreated(created);
@@ -267,14 +272,65 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
             {breakdown.hoursWorked === 0 && (
               <Alert severity="info">No hay horas registradas en esta quincena.</Alert>
             )}
-            <Box sx={{ opacity: isLoadingBreakdown ? 0.5 : 1, transition: "opacity 0.15s ease" }}>
-              <BoletaDocument
-                employeeName={employeeName}
-                periodEnd={getPeriodEndISO(biweekNumber, year)}
-                amounts={breakdown}
-                total={breakdown.totalPayable}
-              />
-            </Box>
+            {(() => {
+              const round2 = (value: number) => Math.round(value * 100) / 100;
+              const socialCharges = applySocialCharges
+                ? round2((breakdown.regularSalary + breakdown.overtimePay) * breakdown.socialChargesRate)
+                : 0;
+              const total = round2(breakdown.totalPayable - breakdown.socialCharges + socialCharges);
+              return (
+                <>
+                  <Box sx={{ opacity: isLoadingBreakdown ? 0.5 : 1, transition: "opacity 0.15s ease" }}>
+                    <BoletaDocument
+                      employeeName={employeeName}
+                      periodEnd={getPeriodEndISO(biweekNumber, year)}
+                      amounts={{ ...breakdown, socialCharges }}
+                      total={total}
+                    />
+                  </Box>
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 1.5,
+                      px: 1.5,
+                      py: 1,
+                      borderRadius: "10px",
+                      border: "1px solid",
+                      borderColor: "divider",
+                      backgroundColor: theme.tokens.colors.surfaceSunken,
+                    }}
+                  >
+                    <FormControlLabel
+                      control={
+                        <Switch
+                          size="small"
+                          checked={applySocialCharges}
+                          onChange={(event) => setApplySocialCharges(event.target.checked)}
+                        />
+                      }
+                      label={
+                        <Box>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            Aplicar cargas sociales (CCSS)
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                            Descuenta {(breakdown.socialChargesRate * 100).toLocaleString("es-CR", { maximumFractionDigits: 2 })} % del salario ordinario y extraordinario
+                          </Typography>
+                        </Box>
+                      }
+                      sx={{ m: 0, gap: 1 }}
+                    />
+                    {applySocialCharges && (
+                      <Typography variant="body2" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>
+                        −{formatColones(socialCharges)}
+                      </Typography>
+                    )}
+                  </Box>
+                </>
+              );
+            })()}
             <Typography variant="caption" sx={{ color: "text.secondary" }}>
               Kilometraje, Otros y Rebajos empiezan en ¢0,00: edítalos en la boleta después de
               crearla.
