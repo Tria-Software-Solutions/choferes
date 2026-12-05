@@ -918,12 +918,7 @@ const EmployeesPage: React.FC = () => {
             );
           }
           return (
-            <Typography
-              component="span"
-              sx={{ fontSize: '0.85rem', color: 'text.disabled', fontStyle: 'italic' }}
-            >
-              Sin licencia
-            </Typography>
+            <StatusBadge size="small" tone="default" variant="outlined" label="Sin licencia" />
           );
         },
       },
