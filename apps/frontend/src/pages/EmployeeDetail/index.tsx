@@ -15,7 +15,7 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import { IconArrowLeft, IconBeach, IconBriefcase, IconCalendarMonth, IconCalendarX, IconId, IconMail, IconReceipt, IconShieldExclamation, IconUser, IconWallet } from "@tabler/icons-react";
+import { IconArrowLeft, IconBeach, IconBriefcase, IconCalendarMonth, IconCalendarX, IconId, IconMail, IconReceipt, IconShieldExclamation, IconUser } from "@tabler/icons-react";
 import { Employee } from "../../models/Employee";
 import { VacationAccrual } from "../../models/VacationAccrual";
 import { displayedVacationDays } from "./vacationBalance";
@@ -35,7 +35,6 @@ import PaymentsTab from "./components/PaymentsTab";
 import VacationsTab from "./components/VacationsTab";
 import LicensesTab from "./components/LicensesTab";
 import DisciplinaryTab from "./components/DisciplinaryTab";
-import { formatMoney } from "../../utils/paymentSlipPdf";
 import { EmptyState, LoadingState, PageCard, PageContainer } from "../../components/Layout";
 import {
   backButtonStyles,
@@ -116,9 +115,6 @@ const EmployeeDetailPage: React.FC = () => {
   const canDelete = userPermissions.includes(PERMISSION_CODES.EDIT_EMPLOYEES);
   const canViewPayments = userPermissions.includes(PERMISSION_CODES.VIEW_PAYMENTS);
   const canViewVacations = userPermissions.includes(PERMISSION_CODES.VIEW_VACATIONS);
-  // El backend omite estos campos si el rol no administra la compensación, así
-  // que "no viene" y "no está registrado" se distinguen por permiso, no por null.
-  const canSeePayroll = canViewPayments;
   const canSeeVacationBalance = canViewVacations;
   const canViewLicenses = userPermissions.includes(PERMISSION_CODES.VIEW_LICENSES);
   const canViewDisciplinary = userPermissions.includes(PERMISSION_CODES.VIEW_DISCIPLINARY);
@@ -392,14 +388,6 @@ const EmployeeDetailPage: React.FC = () => {
               </Box>
 
               <Box sx={metaChipsRowStyles}>
-                {canSeePayroll && (
-                  <Box component="span" sx={metaChipStyles(theme)}>
-                    <IconWallet size={13} stroke={1.75} style={{ opacity: 0.7 }} />
-                    {employee.hourlyRate != null
-                      ? `${formatMoney(Number(employee.hourlyRate), "CRC")}/h`
-                      : "Sin tarifa"}
-                  </Box>
-                )}
                 {canSeeVacationBalance && (
                   <Box component="span" sx={metaChipStyles(theme)}>
                     <IconBeach size={13} stroke={1.75} style={{ opacity: 0.7 }} />

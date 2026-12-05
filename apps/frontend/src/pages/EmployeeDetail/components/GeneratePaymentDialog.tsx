@@ -20,7 +20,6 @@ import { Payment, PaymentBreakdown } from "../../../models/Payment";
 import { createPayment, getPaymentBreakdown } from "../../../services/paymentService";
 import { getApiErrorMessage } from "../../../utils/apiError";
 import { useAppNotifications } from "../../../components/Snackbar/Snackbar.component";
-import { formatMoney } from "../../../utils/paymentSlipPdf";
 import { formatBoletaPeriod, getPeriodEndISO } from "../../../utils/boletaFormat";
 
 interface GeneratePaymentDialogProps {
@@ -229,7 +228,7 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
             <Box
               sx={{
                 display: "grid",
-                gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, auto)" },
+                gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(2, auto)" },
                 justifyContent: { sm: "space-between" },
                 gap: 1.5,
                 px: 1.75,
@@ -248,14 +247,6 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
                   {breakdown.hoursWorked} h
                   {breakdown.overtimeHours > 0 &&
                     ` (${breakdown.overtimeHours} h extra a ×${breakdown.overtimeMultiplier})`}
-                </Typography>
-              </Box>
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 0.2 }}>
-                <Typography variant="caption" sx={{ fontSize: "0.6875rem", color: "text.secondary" }}>
-                  Tarifa por hora
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 600, fontSize: "0.8125rem" }}>
-                  {breakdown.hourlyRate != null ? `${formatMoney(breakdown.hourlyRate, "CRC")}/h` : "—"}
                 </Typography>
               </Box>
               <Box sx={{ display: "flex", flexDirection: "column", gap: 0.2 }}>

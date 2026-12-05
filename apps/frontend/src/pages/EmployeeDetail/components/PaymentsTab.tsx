@@ -106,8 +106,8 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
     await dispatch(fetchPayments({ employeeId: employee.id, limit: 10000 }));
   };
 
-  const totalPayable = useMemo(
-    () => payments.reduce((total, payment) => total + Number(payment.totalPayable || 0), 0),
+  const pendingCount = useMemo(
+    () => payments.filter((payment) => payment.status === "pending").length,
     [payments],
   );
 
@@ -178,12 +178,11 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                 width: { xs: "100%", sm: "auto" },
               }}
             >
-              <Typography variant="body2" sx={{ color: "text.secondary" }}>
-                {payments.length} boleta{payments.length === 1 ? "" : "s"} ·{" "}
-                <Box component="span" sx={{ fontWeight: 700, color: "text.primary" }}>
-                  {formatColones(totalPayable)}
-                </Box>
-              </Typography>
+              {pendingCount > 0 && (
+                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 500 }}>
+                  {pendingCount} sin enviar
+                </Typography>
+              )}
               {canCreate && (
                 <Button
                   variant="text"
@@ -191,7 +190,7 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                   onClick={() => setIsGenerateOpen(true)}
                   sx={[submitButton, { flex: { xs: "1 1 100%", sm: "none" } }]}
                 >
-                  Nueva boleta manual
+                  Nueva boleta
                 </Button>
               )}
             </Box>
