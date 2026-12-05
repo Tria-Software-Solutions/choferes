@@ -4,6 +4,7 @@ import {
   Box,
   Button,
   IconButton,
+  MenuItem,
   TextField,
   Tooltip,
   Typography,
@@ -97,23 +98,23 @@ const parseAmount = (raw: string): number | null => {
   return Number.isFinite(value) && value >= 0 ? value : null;
 };
 
-// Free-form rows accept negative amounts (they subtract from the total).
-const parseSignedAmount = (raw: string): number | null => {
-  const trimmed = raw.trim();
-  const negative = trimmed.startsWith("-");
-  if (negative && trimmed.length === 1) return null;
-  const value = parseAmount(negative ? trimmed.slice(1) : trimmed);
-  return value === null ? null : negative ? -value : value;
-};
+type ExtraRowKind = "earning" | "deduction";
 
 interface ExtraDraft {
   label: string;
   amount: string;
+  kind: ExtraRowKind;
 }
+
+const extraRowSignedAmount = (row: ExtraDraft): number | null => {
+  const value = parseAmount(row.amount);
+  if (value === null) return null;
+  return row.kind === "deduction" ? -value : value;
+};
 
 const isBlankExtra = (row: ExtraDraft) => row.label.trim() === "" && row.amount.trim() === "";
 const isValidExtra = (row: ExtraDraft) =>
-  row.label.trim() !== "" && row.amount.trim() !== "" && parseSignedAmount(row.amount) !== null;
+  row.label.trim() !== "" && row.amount.trim() !== "" && extraRowSignedAmount(row) !== null;
 
 /**
  * Automatic value of each concept, mirroring the server rules with the data
@@ -147,9 +148,9 @@ const resolvePreview = (
     others: pick("others", 0),
     socialCharges: pick(
       "socialCharges",
-      payment.socialChargesRate !== undefined
+      payment.socialChargesRate
         ? round2((regularSalary + overtimePay) * payment.socialChargesRate)
-        : null,
+        : 0,
     ),
     deductions: pick("deductions", 0),
   };
@@ -204,7 +205,7 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
     [current, editing, manual, draft],
   );
   const extraSum = editing
-    ? round2(extraDraft.reduce((sum, row) => sum + (parseSignedAmount(row.amount) ?? 0), 0))
+    ? round2(extraDraft.reduce((sum, row) => sum + (extraRowSignedAmount(row) ?? 0), 0))
     : 0;
   const previewTotal = previewAmounts
     ? editing
@@ -227,10 +228,14 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
     );
     setManual(new Set(current.manualFields ?? []));
     setExtraDraft(
-      (current.extraItems ?? []).map((item) => ({
-        label: item.label,
-        amount: formatAmountNumber(Number(item.amount)),
-      })),
+      (current.extraItems ?? []).map((item) => {
+        const numeric = Number(item.amount) || 0;
+        return {
+          label: item.label,
+          amount: formatAmountNumber(Math.abs(numeric)),
+          kind: numeric < 0 ? "deduction" : "earning",
+        };
+      }),
     );
     setNotesDraft(current.notes ?? "");
     setEditing(true);
@@ -266,7 +271,7 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
     if (automaticFields.length > 0) input.automaticFields = automaticFields;
     const extraItems = extraDraft
       .filter((row) => !isBlankExtra(row))
-      .map((row) => ({ label: row.label.trim(), amount: parseSignedAmount(row.amount) ?? 0 }));
+      .map((row) => ({ label: row.label.trim(), amount: extraRowSignedAmount(row) ?? 0 }));
     if (JSON.stringify(extraItems) !== JSON.stringify(current.extraItems ?? [])) {
       input.extraItems = extraItems;
     }
@@ -386,7 +391,7 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
   const previewExtraItems = editing
     ? extraDraft
         .filter(isValidExtra)
-        .map((row) => ({ label: row.label.trim(), amount: parseSignedAmount(row.amount) ?? 0 }))
+        .map((row) => ({ label: row.label.trim(), amount: extraRowSignedAmount(row) ?? 0 }))
     : (current?.extraItems ?? []);
 
   const manualList = (current?.manualFields ?? [])
@@ -615,21 +620,31 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
                   <Button
                     size="small"
                     startIcon={<IconPlus size={16} />}
-                    onClick={() => setExtraDraft((prev) => [...prev, { label: "", amount: "" }])}
+                    onClick={() =>
+                      setExtraDraft((prev) => [...prev, { label: "", amount: "", kind: "earning" }])
+                    }
                   >
                     Agregar fila
                   </Button>
                 </Box>
                 {extraDraft.length === 0 ? (
                   <Typography variant="caption" sx={{ color: colors.textMuted }}>
-                    Agrega conceptos con el texto y la cantidad que quieras. Una cantidad positiva
-                    suma al total; con signo − resta. Aparecen en la boleta, el PDF y el correo.
+                    Agrega conceptos con su texto, si suma o resta al total, y la cantidad. Aparecen
+                    en la boleta, el PDF y el correo.
                   </Typography>
                 ) : (
                   extraDraft.map((row, index) => {
                     const rowInvalid = !isBlankExtra(row) && !isValidExtra(row);
                     return (
-                      <Box key={index} sx={{ display: "flex", gap: 1, alignItems: "flex-end" }}>
+                      <Box
+                        key={index}
+                        sx={{
+                          display: "flex",
+                          flexWrap: { xs: "wrap", sm: "nowrap" },
+                          gap: 1,
+                          alignItems: "flex-end",
+                        }}
+                      >
                         <TextField
                           size="small"
                           label="Concepto"
@@ -637,15 +652,28 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
                           error={rowInvalid && row.label.trim() === ""}
                           onChange={(event) => updateExtra(index, { label: event.target.value })}
                           inputProps={{ maxLength: 100 }}
-                          sx={{ flex: 2 }}
+                          sx={{ flex: { xs: "1 1 100%", sm: 2 } }}
                         />
+                        <TextField
+                          select
+                          size="small"
+                          label="Tipo"
+                          value={row.kind}
+                          onChange={(event) =>
+                            updateExtra(index, { kind: event.target.value as ExtraRowKind })
+                          }
+                          sx={{ minWidth: 120, flex: { xs: "1 1 110px", sm: "0 0 124px" } }}
+                        >
+                          <MenuItem value="earning">Suma (+)</MenuItem>
+                          <MenuItem value="deduction">Resta (−)</MenuItem>
+                        </TextField>
                         <TextField
                           size="small"
                           label="Cantidad (¢)"
                           value={row.amount}
-                          error={rowInvalid && parseSignedAmount(row.amount) === null}
+                          error={rowInvalid && extraRowSignedAmount(row) === null}
                           onChange={(event) =>
-                            handleAmountInput(event, true, (formatted) =>
+                            handleAmountInput(event, false, (formatted) =>
                               updateExtra(index, { amount: formatted }),
                             )
                           }
@@ -655,7 +683,7 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
                               event.target.select(),
                           }}
                           placeholder="0,00"
-                          sx={{ flex: 1 }}
+                          sx={{ flex: { xs: "1 1 120px", sm: 1 } }}
                         />
                         <Tooltip title="Quitar fila">
                           <IconButton
