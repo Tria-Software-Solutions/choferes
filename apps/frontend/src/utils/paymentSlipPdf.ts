@@ -146,11 +146,7 @@ export async function buildPaymentSlipPdf(payment: Payment) {
   });
 
   doc.setFont("helvetica", "normal");
-  const footnotes =
-    Number(payment.socialCharges) > 0
-      ? [BOLETA_CURRENCY_NOTE, BOLETA_CCSS_NOTE]
-      : [BOLETA_CURRENCY_NOTE];
-  footnotes.forEach((note, index) => {
+  [BOLETA_CURRENCY_NOTE, BOLETA_CCSS_NOTE].forEach((note, index) => {
     doc.text(note, left + labelWidth + valueWidth, y + 12 + index * 12, { align: "right" });
   });
 
