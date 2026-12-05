@@ -600,6 +600,11 @@ const EmployeesPage: React.FC = () => {
                 <EmployeeAvatar
                   employee={{ id: rowId, firstName, lastName, avatar: rowData.avatar }}
                   size={32}
+                  sx={
+                    rowData.isActive === false
+                      ? { opacity: 0.45, filter: 'grayscale(70%)' }
+                      : undefined
+                  }
                 />
                 {rowData.isActive !== false && (
                   <Box
