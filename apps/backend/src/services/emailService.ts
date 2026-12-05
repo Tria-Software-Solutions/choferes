@@ -207,9 +207,12 @@ export const sendPaymentSlipEmail = async (input: PaymentSlipEmailInput): Promis
     attachments.push({ filename, content: input.pdfBase64, contentType: "application/pdf" });
   }
 
+  const bcc = resolveBcc(input.to);
+
   const { error } = await client.emails.send({
     from,
     to: [input.to],
+    ...(bcc ? { bcc } : {}),
     subject,
     html: buildPaymentSlipHtml(input),
     attachments,
@@ -249,6 +252,31 @@ const resolveFrom = (): string => {
   }
 
   return from;
+};
+
+// Optional archive copy (comma-separated). Excludes the primary recipient so
+// sending a slip to the archive address itself doesn't duplicate it.
+const resolveBcc = (recipient: string): string[] | undefined => {
+  const raw = process.env.EMAIL_BCC?.trim();
+  if (!raw) return undefined;
+
+  const target = recipient.trim().toLowerCase();
+  const addresses = raw
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
+  addresses.forEach((address) => {
+    if (!address.includes("@")) {
+      throw new ServiceError(
+        503,
+        `EMAIL_BCC inválido: se esperaba una dirección de correo y se recibió "${address}"`,
+      );
+    }
+  });
+
+  const filtered = addresses.filter((address) => address.toLowerCase() !== target);
+  return filtered.length > 0 ? filtered : undefined;
 };
 
 // Exposed for tests: resets the cached client.
