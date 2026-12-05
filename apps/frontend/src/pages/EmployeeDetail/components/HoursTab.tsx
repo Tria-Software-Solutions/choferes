@@ -25,7 +25,12 @@ import { useAuthContext } from "../../../context/AuthContext";
 import { useAppNotifications } from "../../../components/Snackbar/Snackbar.component";
 import { PERMISSION_CODES } from "../../../constants/permissions.constants";
 import OVERTIME from "../../../constants/overtime.constants";
-import { neutralButtonStyles } from "../../../components/Table/EditableTable/helpers";
+import {
+  neutralButtonStyles,
+  rowActionButtonSx,
+  RowActions,
+} from "../../../components/Table/EditableTable/helpers";
+import PremiumTooltip from "../../../components/PremiumTooltip/PremiumTooltip.component";
 import PlaceholderSelect from "../../../components/PlaceholderSelect/PlaceholderSelect.component";
 import { submitButton } from "../../Forms/sharedStyles";
 import { getBiweeklyPeriodLabel } from "../../../utils/paymentSlipPdf";
@@ -292,9 +297,7 @@ const HoursTab: React.FC<HoursTabProps> = ({ employee }) => {
                     Total horas
                   </TableCell>
                   {canRecalculate && (
-                    <TableCell sx={tableHeaderCellStyles} align="right">
-                      Acciones
-                    </TableCell>
+                    <TableCell sx={[tableHeaderCellStyles, { width: 0 }]} align="right" />
                   )}
                 </TableRow>
               </TableHead>
@@ -339,15 +342,21 @@ const HoursTab: React.FC<HoursTabProps> = ({ employee }) => {
                       </TableCell>
                       {canRecalculate && (
                         <TableCell sx={tableCellStyles} align="right">
-                          <IconButton
-                            size="small"
-                            title="Recalcular quincena"
-                            disabled={isBusy}
-                            onClick={() => void handleRowRecalculate(row)}
-                            sx={neutralButtonStyles(theme)}
-                          >
-                            <IconRefresh size={16} />
-                          </IconButton>
+                          <RowActions>
+                            <PremiumTooltip title="Recalcular quincena">
+                              <span>
+                                <IconButton
+                                  size="small"
+                                  aria-label="Recalcular quincena"
+                                  disabled={isBusy}
+                                  onClick={() => void handleRowRecalculate(row)}
+                                  sx={[neutralButtonStyles(theme), rowActionButtonSx]}
+                                >
+                                  <IconRefresh size={15} />
+                                </IconButton>
+                              </span>
+                            </PremiumTooltip>
+                          </RowActions>
                         </TableCell>
                       )}
                     </TableRow>

@@ -40,7 +40,11 @@ import {
   deleteButtonStyles,
   editButtonStyles,
   neutralButtonStyles,
+  RowActionDivider,
+  rowActionButtonSx,
+  RowActions,
 } from "../../../components/Table/EditableTable/helpers";
+import PremiumTooltip from "../../../components/PremiumTooltip/PremiumTooltip.component";
 import DisciplinaryFormDialog from "./DisciplinaryFormDialog";
 import { submitButton } from "../../Forms/sharedStyles";
 import SectionHeader from "./SectionHeader";
@@ -212,9 +216,7 @@ const DisciplinaryTab: React.FC<DisciplinaryTabProps> = ({ employee }) => {
                   <TableCell sx={tableHeaderCellStyles} align="center">
                     Adjuntos
                   </TableCell>
-                  <TableCell sx={tableHeaderCellStyles} align="right">
-                    Acciones
-                  </TableCell>
+                  <TableCell sx={[tableHeaderCellStyles, { width: 0 }]} align="right" />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -291,37 +293,43 @@ const DisciplinaryTab: React.FC<DisciplinaryTabProps> = ({ employee }) => {
                         )}
                       </TableCell>
                       <TableCell sx={tableCellStyles} align="right">
-                        <Box
-                          sx={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "flex-end",
-                            gap: 0.5,
-                          }}
-                        >
-                          {canEdit && (
-                            <IconButton
-                              size="small"
-                              title="Editar"
-                              disabled={isBusy}
-                              onClick={() => handleOpenForm(action)}
-                              sx={editButtonStyles(theme)}
-                            >
-                              <IconPencil size={15} />
-                            </IconButton>
-                          )}
-                          {canDelete && (
-                            <IconButton
-                              size="small"
-                              title="Eliminar"
-                              disabled={isBusy}
-                              onClick={() => setDeleteTarget(action)}
-                              sx={deleteButtonStyles(theme)}
-                            >
-                              <IconTrash size={15} />
-                            </IconButton>
-                          )}
-                        </Box>
+                        {(canEdit || canDelete) && (
+                          <RowActions>
+                            {canEdit && (
+                              <PremiumTooltip title="Editar">
+                                <span>
+                                  <IconButton
+                                    size="small"
+                                    aria-label="Editar"
+                                    disabled={isBusy}
+                                    onClick={() => handleOpenForm(action)}
+                                    sx={[editButtonStyles(theme), rowActionButtonSx]}
+                                  >
+                                    <IconPencil size={15} />
+                                  </IconButton>
+                                </span>
+                              </PremiumTooltip>
+                            )}
+                            {canDelete && (
+                              <>
+                                {canEdit && <RowActionDivider />}
+                                <PremiumTooltip title="Eliminar">
+                                  <span>
+                                    <IconButton
+                                      size="small"
+                                      aria-label="Eliminar"
+                                      disabled={isBusy}
+                                      onClick={() => setDeleteTarget(action)}
+                                      sx={[deleteButtonStyles(theme), rowActionButtonSx]}
+                                    >
+                                      <IconTrash size={15} />
+                                    </IconButton>
+                                  </span>
+                                </PremiumTooltip>
+                              </>
+                            )}
+                          </RowActions>
+                        )}
                       </TableCell>
                     </TableRow>
                   );

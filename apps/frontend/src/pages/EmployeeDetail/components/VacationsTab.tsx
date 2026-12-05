@@ -37,7 +37,11 @@ import {
   deleteButtonStyles,
   editButtonStyles,
   neutralButtonStyles,
+  RowActionDivider,
+  rowActionButtonSx,
+  RowActions,
 } from "../../../components/Table/EditableTable/helpers";
+import PremiumTooltip from "../../../components/PremiumTooltip/PremiumTooltip.component";
 import VacationFormDialog from "./VacationFormDialog";
 import { getVacationAccrual } from "../../../services/employeeService";
 import { VacationAccrual } from "../../../models/VacationAccrual";
@@ -373,9 +377,7 @@ const VacationsTab: React.FC<VacationsTabProps> = ({ employee, onEmployeeRefresh
                   </TableCell>
                   <TableCell sx={tableHeaderCellStyles}>Estado</TableCell>
                   <TableCell sx={tableHeaderCellStyles}>Motivo</TableCell>
-                  <TableCell sx={tableHeaderCellStyles} align="right">
-                    Acciones
-                  </TableCell>
+                  <TableCell sx={[tableHeaderCellStyles, { width: 0 }]} align="right" />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -407,77 +409,95 @@ const VacationsTab: React.FC<VacationsTabProps> = ({ employee, onEmployeeRefresh
                         {vacation.reason || "—"}
                       </TableCell>
                       <TableCell sx={tableCellStyles} align="right">
-                        <Box
-                          sx={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "flex-end",
-                            gap: 0.5,
-                          }}
-                        >
-                          {canEdit && isPending && (
-                            <>
-                              <IconButton
-                                size="small"
-                                title="Editar"
-                                disabled={isBusy}
-                                onClick={() => handleOpenForm(vacation)}
-                                sx={editButtonStyles(theme)}
-                              >
-                                <IconPencil size={15} />
-                              </IconButton>
-                              <IconButton
-                                size="small"
-                                title="Aprobar"
-                                disabled={isBusy}
-                                onClick={() => {
-                                  setActionTarget(vacation);
-                                  setActionType("approved");
-                                }}
-                                sx={neutralButtonStyles(theme)}
-                              >
-                                <IconCheck size={16} />
-                              </IconButton>
-                              <IconButton
-                                size="small"
-                                title="Rechazar"
-                                disabled={isBusy}
-                                onClick={() => {
-                                  setActionTarget(vacation);
-                                  setActionType("rejected");
-                                }}
-                                sx={neutralButtonStyles(theme)}
-                              >
-                                <IconBan size={15} />
-                              </IconButton>
-                            </>
-                          )}
-                          {canEdit && vacation.status === "approved" && (
-                            <IconButton
-                              size="small"
-                              title="Rechazar"
-                              disabled={isBusy}
-                              onClick={() => {
-                                setActionTarget(vacation);
-                                setActionType("rejected");
-                              }}
-                              sx={neutralButtonStyles(theme)}
-                            >
-                              <IconBan size={15} />
-                            </IconButton>
-                          )}
-                          {canDelete && (
-                            <IconButton
-                              size="small"
-                              title="Eliminar"
-                              disabled={isBusy}
-                              onClick={() => setDeleteTarget(vacation)}
-                              sx={deleteButtonStyles(theme)}
-                            >
-                              <IconTrash size={15} />
-                            </IconButton>
-                          )}
-                        </Box>
+                        {(canEdit || canDelete) && (
+                          <RowActions>
+                            {canEdit && isPending && (
+                              <>
+                                <PremiumTooltip title="Editar">
+                                  <span>
+                                    <IconButton
+                                      size="small"
+                                      aria-label="Editar"
+                                      disabled={isBusy}
+                                      onClick={() => handleOpenForm(vacation)}
+                                      sx={[editButtonStyles(theme), rowActionButtonSx]}
+                                    >
+                                      <IconPencil size={15} />
+                                    </IconButton>
+                                  </span>
+                                </PremiumTooltip>
+                                <PremiumTooltip title="Aprobar">
+                                  <span>
+                                    <IconButton
+                                      size="small"
+                                      aria-label="Aprobar"
+                                      disabled={isBusy}
+                                      onClick={() => {
+                                        setActionTarget(vacation);
+                                        setActionType("approved");
+                                      }}
+                                      sx={[neutralButtonStyles(theme), rowActionButtonSx]}
+                                    >
+                                      <IconCheck size={15} />
+                                    </IconButton>
+                                  </span>
+                                </PremiumTooltip>
+                                <PremiumTooltip title="Rechazar">
+                                  <span>
+                                    <IconButton
+                                      size="small"
+                                      aria-label="Rechazar"
+                                      disabled={isBusy}
+                                      onClick={() => {
+                                        setActionTarget(vacation);
+                                        setActionType("rejected");
+                                      }}
+                                      sx={[neutralButtonStyles(theme), rowActionButtonSx]}
+                                    >
+                                      <IconBan size={15} />
+                                    </IconButton>
+                                  </span>
+                                </PremiumTooltip>
+                              </>
+                            )}
+                            {canEdit && vacation.status === "approved" && (
+                              <PremiumTooltip title="Rechazar">
+                                <span>
+                                  <IconButton
+                                    size="small"
+                                    aria-label="Rechazar"
+                                    disabled={isBusy}
+                                    onClick={() => {
+                                      setActionTarget(vacation);
+                                      setActionType("rejected");
+                                    }}
+                                    sx={[neutralButtonStyles(theme), rowActionButtonSx]}
+                                  >
+                                    <IconBan size={15} />
+                                  </IconButton>
+                                </span>
+                              </PremiumTooltip>
+                            )}
+                            {canDelete && (
+                              <>
+                                {canEdit && (isPending || vacation.status === "approved") && <RowActionDivider />}
+                                <PremiumTooltip title="Eliminar">
+                                  <span>
+                                    <IconButton
+                                      size="small"
+                                      aria-label="Eliminar"
+                                      disabled={isBusy}
+                                      onClick={() => setDeleteTarget(vacation)}
+                                      sx={[deleteButtonStyles(theme), rowActionButtonSx]}
+                                    >
+                                      <IconTrash size={15} />
+                                    </IconButton>
+                                  </span>
+                                </PremiumTooltip>
+                              </>
+                            )}
+                          </RowActions>
+                        )}
                       </TableCell>
                     </TableRow>
                   );

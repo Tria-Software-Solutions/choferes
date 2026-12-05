@@ -35,6 +35,9 @@ import DialogComponent from "../../../components/Dialog/Dialog.component";
 import {
   deleteButtonStyles,
   neutralButtonStyles,
+  RowActionDivider,
+  rowActionButtonSx,
+  RowActions,
 } from "../../../components/Table/EditableTable/helpers";
 import GeneratePaymentDialog from "./GeneratePaymentDialog";
 import PaymentBoletaDialog, { PAYMENT_STATUS } from "./PaymentBoletaDialog";
@@ -250,9 +253,7 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                     Total
                   </TableCell>
                   <TableCell sx={tableHeaderCellStyles}>Estado</TableCell>
-                  <TableCell sx={tableHeaderCellStyles} align="right">
-                    Acciones
-                  </TableCell>
+                  <TableCell sx={[tableHeaderCellStyles, { width: 0 }]} align="right" />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -316,25 +317,13 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                         </Box>
                       </TableCell>
                       <TableCell sx={tableCellStyles} align="right">
-                        <Box
-                          sx={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            justifyContent: "flex-end",
-                            gap: 0.25,
-                            p: 0.35,
-                            borderRadius: "10px",
-                            backgroundColor: theme.tokens.colors.surfaceSunken,
-                            border: theme.tokens.borders.hairline,
-                          }}
-                          onClick={(event) => event.stopPropagation()}
-                        >
+                        <RowActions>
                           <PremiumTooltip title="Ver boleta">
                             <IconButton
                               size="small"
                               aria-label="Ver boleta"
                               onClick={() => setBoletaPayment(payment)}
-                              sx={[neutralButtonStyles(theme), { width: 28, height: 28, borderRadius: "7px" }]}
+                              sx={[neutralButtonStyles(theme), rowActionButtonSx]}
                             >
                               <IconEye size={15} />
                             </IconButton>
@@ -346,7 +335,7 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                                 aria-label="Descargar PDF"
                                 disabled={isBusy || downloadingId === payment.id}
                                 onClick={() => void handleDownload(payment)}
-                                sx={[neutralButtonStyles(theme), { width: 28, height: 28, borderRadius: "7px" }]}
+                                sx={[neutralButtonStyles(theme), rowActionButtonSx]}
                               >
                                 {downloadingId === payment.id ? (
                                   <DotsLoader size="xs" color="currentColor" />
@@ -374,20 +363,16 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                                   onClick={() => setSendTarget(payment)}
                                   sx={[
                                     neutralButtonStyles(theme),
-                                    {
-                                      width: 28,
-                                      height: 28,
-                                      borderRadius: "7px",
-                                      ...(payment.status === "pending" && employee.email
-                                        ? {
+                                    rowActionButtonSx,
+                                    payment.status === "pending" && employee.email
+                                      ? {
+                                          color: theme.tokens.colors.accent,
+                                          "&:hover": {
+                                            backgroundColor: theme.tokens.colors.accentSoft,
                                             color: theme.tokens.colors.accent,
-                                            "&:hover": {
-                                              backgroundColor: theme.tokens.colors.accentSoft,
-                                              color: theme.tokens.colors.accent,
-                                            },
-                                          }
-                                        : {}),
-                                    },
+                                          },
+                                        }
+                                      : {},
                                   ]}
                                 >
                                   {payment.status === "sent" ? (
@@ -401,15 +386,7 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                           )}
                           {canDelete && (
                             <>
-                              <Box
-                                aria-hidden
-                                sx={{
-                                  width: "1px",
-                                  height: 16,
-                                  mx: 0.25,
-                                  backgroundColor: theme.tokens.colors.borderHairline,
-                                }}
-                              />
+                              <RowActionDivider />
                               <PremiumTooltip title="Eliminar">
                                 <span>
                                   <IconButton
@@ -417,7 +394,7 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                                     aria-label="Eliminar"
                                     disabled={isBusy}
                                     onClick={() => setDeleteTarget(payment)}
-                                    sx={[deleteButtonStyles(theme), { width: 28, height: 28, borderRadius: "7px" }]}
+                                    sx={[deleteButtonStyles(theme), rowActionButtonSx]}
                                   >
                                     <IconTrash size={15} />
                                   </IconButton>
@@ -425,7 +402,7 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                               </PremiumTooltip>
                             </>
                           )}
-                        </Box>
+                        </RowActions>
                       </TableCell>
                     </TableRow>
                   );
