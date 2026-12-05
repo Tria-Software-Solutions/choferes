@@ -66,7 +66,7 @@ describe("buildPaymentSlipHtml", () => {
     );
     const withoutCcss = buildPaymentSlipHtml({ ...input, socialCharges: 0 });
     expect(withoutCcss).not.toContain("Cargas Sociales");
-    expect(withoutCcss).toContain("*CCSS: aplicados automáticamente");
+    expect(withoutCcss).not.toContain("*CCSS: aplicados automáticamente");
     expect(html).toContain("max-width:100%");
     expect(html).toContain("@media only screen");
     expect(html).toContain("Cédula Jurídica 3-101-559864");

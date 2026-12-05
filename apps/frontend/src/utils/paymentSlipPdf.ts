@@ -66,6 +66,9 @@ const PAGE = { marginX: 85, headerTop: 35 };
 const INK = BRAND_INK;
 const GRID: [number, number, number] = [191, 191, 191]; // #BFBFBF
 
+const hasCcss = (payment: Payment): boolean =>
+  Boolean(payment.applySocialCharges) && Number(payment.socialCharges) > 0;
+
 export const boletaRows = (payment: Payment): Array<{ label: string; value: string }> => {
   const employeeName = payment.employee
     ? `${payment.employee.firstName} ${payment.employee.lastName}`.trim()
@@ -73,7 +76,7 @@ export const boletaRows = (payment: Payment): Array<{ label: string; value: stri
   return [
     { label: "Nombre", value: employeeName },
     ...PAYMENT_CONCEPTS.filter(
-      ({ field }) => field !== "socialCharges" || Number(payment.socialCharges) > 0,
+      ({ field }) => field !== "socialCharges" || hasCcss(payment),
     ).map(({ field, label }) => ({
       label,
       value: formatColones(Number(payment[field] ?? 0)),
@@ -148,7 +151,10 @@ export async function buildPaymentSlipPdf(payment: Payment) {
   });
 
   doc.setFont("helvetica", "normal");
-  [BOLETA_CURRENCY_NOTE, BOLETA_CCSS_NOTE].forEach((note, index) => {
+  const notes = hasCcss(payment)
+    ? [BOLETA_CURRENCY_NOTE, BOLETA_CCSS_NOTE]
+    : [BOLETA_CURRENCY_NOTE];
+  notes.forEach((note, index) => {
     doc.text(note, left + labelWidth + valueWidth, y + 12 + index * 12, { align: "right" });
   });
 

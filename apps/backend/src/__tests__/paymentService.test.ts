@@ -227,7 +227,13 @@ describe("createPayment", () => {
       overtimePay: 5000,
     });
 
-    expect(mockBreakdown).toHaveBeenCalledWith(7, 17, 2026, { overtimePay: 5000 });
+    expect(mockBreakdown).toHaveBeenCalledWith(
+      7,
+      17,
+      2026,
+      { overtimePay: 5000 },
+      { applySocialCharges: false },
+    );
     expect(mockCreate.mock.calls[0][0].isManual).toBe(true);
     expect(mockCreate.mock.calls[0][0].manualFields).toEqual(["overtimePay"]);
   });
@@ -266,10 +272,16 @@ describe("updatePayment", () => {
       deductions: 2000,
     });
 
-    expect(mockBreakdown).toHaveBeenCalledWith(7, 17, 2026, {
-      overtimePay: 5000,
-      deductions: 2000,
-    });
+    expect(mockBreakdown).toHaveBeenCalledWith(
+      7,
+      17,
+      2026,
+      {
+        overtimePay: 5000,
+        deductions: 2000,
+      },
+      { applySocialCharges: false },
+    );
     expect(result?.totalPayable).toBe(35000);
     expect(result?.isManual).toBe(true);
     expect(result?.manualFields).toEqual(["overtimePay", "deductions"]);
@@ -292,7 +304,13 @@ describe("updatePayment", () => {
 
     const result = await paymentService.updatePayment(1, { automaticFields: ["overtimePay"] });
 
-    expect(mockBreakdown).toHaveBeenCalledWith(7, 17, 2026, { mileage: 3000 });
+    expect(mockBreakdown).toHaveBeenCalledWith(
+      7,
+      17,
+      2026,
+      { mileage: 3000 },
+      { applySocialCharges: false },
+    );
     expect(result?.manualFields).toEqual(["mileage"]);
   });
 
@@ -334,6 +352,27 @@ describe("updatePayment", () => {
     expect(result?.isManual).toBe(false);
     expect(state.totalPayable).toBe("32000.00"); // no recalculated
   });
+
+  it("guarda applySocialCharges: true y recalcula cargas sociales", async () => {
+    const { state, instance } = makePayment({ applySocialCharges: false });
+    mockFindByPk.mockResolvedValue(instance);
+    mockBreakdown.mockResolvedValue({
+      ...breakdownFor(7, 17, 2026),
+      regularSalary: 165000,
+      overtimePay: 20000,
+      mileage: 3000,
+      socialCharges: 20035.5,
+      totalPayable: 167964.5,
+    });
+
+    const result = await paymentService.updatePayment(1, { applySocialCharges: true });
+
+    expect(mockBreakdown).toHaveBeenCalledWith(7, 17, 2026, {}, { applySocialCharges: true });
+    expect(state.applySocialCharges).toBe(true);
+    expect(result?.applySocialCharges).toBe(true);
+    expect(result?.socialCharges).toBe(20035.5);
+    expect(result?.totalPayable).toBe(167964.5);
+  });
 });
 
 describe("recalculatePayment", () => {
@@ -359,7 +398,13 @@ describe("recalculatePayment", () => {
 
     const result = await paymentService.recalculatePayment(1);
 
-    expect(mockBreakdown).toHaveBeenCalledWith(7, 17, 2026, { overtimePay: 5000 });
+    expect(mockBreakdown).toHaveBeenCalledWith(
+      7,
+      17,
+      2026,
+      { overtimePay: 5000 },
+      { applySocialCharges: false },
+    );
     expect(result?.regularSalary).toBe(34000);
     expect(result?.totalPayable).toBe(39000);
     expect(result?.isManual).toBe(true);
