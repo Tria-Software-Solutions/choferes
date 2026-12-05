@@ -64,7 +64,7 @@ describe("buildPaymentSlipHtml", () => {
     expect(html.indexOf("*Moneda: Colón CR")).toBeLessThan(
       html.indexOf("*CCSS: aplicados automáticamente"),
     );
-    expect(buildPaymentSlipHtml({ ...input, socialCharges: 0 })).not.toContain(
+    expect(buildPaymentSlipHtml({ ...input, socialCharges: 0 })).toContain(
       "*CCSS: aplicados automáticamente",
     );
     expect(html).toContain("max-width:100%");
