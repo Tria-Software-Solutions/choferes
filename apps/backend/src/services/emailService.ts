@@ -82,17 +82,6 @@ const RESPONSIVE_CSS = `
     .slip-footer { margin-top:28px !important; }
   }`;
 
-// File card that mirrors how mail clients list the attached PDF.
-const attachmentCard = (fileName: string): string => `
-  <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:10px;border:1px solid #e4e4e7;border-radius:6px;background:#ffffff;max-width:100%;">
-    <tr>
-      <td style="padding:8px 10px;">
-        <span style="display:inline-block;background:#dc2626;color:#ffffff;font-family:${FONT};font-size:10px;font-weight:700;letter-spacing:0.04em;padding:3px 5px;border-radius:3px;">PDF</span>
-      </td>
-      <td style="padding:8px 12px 8px 0;font-family:${FONT};font-size:12px;color:#242424;word-break:break-all;">${escapeHtml(fileName)}</td>
-    </tr>
-  </table>`;
-
 export const buildPaymentSlipHtml = (input: PaymentSlipEmailInput): string => {
   const period = formatBoletaPeriod(input.periodEnd);
   const firstName = escapeHtml(input.employeeName.split(" ")[0] || input.employeeName);
@@ -114,7 +103,6 @@ export const buildPaymentSlipHtml = (input: PaymentSlipEmailInput): string => {
             <td style="padding:0 4px 12px 4px;font-family:${FONT};font-size:13px;color:#52525b;line-height:1.5;">
               Hola ${firstName}, este es tu comprobante de pago del periodo ${period}.
               ${input.pdfBase64 ? "También lo encontrarás en el PDF adjunto." : ""}
-              ${input.pdfBase64 && input.pdfFileName ? attachmentCard(input.pdfFileName) : ""}
             </td>
           </tr>
           <tr>
