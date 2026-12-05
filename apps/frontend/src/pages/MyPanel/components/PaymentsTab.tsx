@@ -34,7 +34,6 @@ const lineItems = (payment: Payment): LineItem[] =>
       { label: "Horas extra", amount: Number(payment.overtimePay) || 0, sign: "+" },
       { label: "Kilometraje", amount: Number(payment.mileage) || 0, sign: "+" },
       { label: "Otros", amount: Number(payment.others) || 0, sign: "+" },
-      { label: "Cargas sociales", amount: Number(payment.socialCharges) || 0, sign: "−" },
       { label: "Deducciones", amount: Number(payment.deductions) || 0, sign: "−" },
     ] as LineItem[]
   ).filter((item) => item.amount !== 0);

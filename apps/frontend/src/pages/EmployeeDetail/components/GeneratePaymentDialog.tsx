@@ -207,7 +207,6 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
               {breakdown.hoursWorked} h registradas
               {breakdown.overtimeHours > 0 && ` (${breakdown.overtimeHours} h extra a ×${breakdown.overtimeMultiplier})`}
               {breakdown.hourlyRate != null && ` · ${formatMoney(breakdown.hourlyRate, "CRC")}/h`}
-              {` · cargas sociales ${(breakdown.socialChargesRate * 100).toLocaleString("es-CR", { maximumFractionDigits: 2 })} %`}
             </Typography>
             {breakdown.hourlyRate == null && (
               <Alert severity="warning">
