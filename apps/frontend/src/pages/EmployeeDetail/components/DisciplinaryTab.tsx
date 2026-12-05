@@ -17,7 +17,7 @@ import { StatusBadge } from "../../../components/Layout";
 import type { StatTone } from "../../../components/Layout/StatCard.component";
 import ResponsiveTable from "../../../components/Table/ResponsiveTable/ResponsiveTable.component";
 import { DotsLoader } from "../../../components/Loader";
-import { IconFileText, IconInbox, IconPaperclip, IconPencil, IconPlus, IconShieldExclamation, IconTrash } from "@tabler/icons-react";
+import { IconAlertTriangle, IconFileText, IconInbox, IconPaperclip, IconPencil, IconPlus, IconShieldExclamation, IconTrash } from "@tabler/icons-react";
 import { Employee } from "../../../models/Employee";
 import {
   DisciplinaryAction,
@@ -57,10 +57,13 @@ interface DisciplinaryTabProps {
   employee: Employee;
 }
 
-const SEVERITY: Record<string, { label: string; tone: StatTone }> = {
-  leve: { label: "Leve", tone: "default" },
-  grave: { label: "Grave", tone: "warning" },
-  muy_grave: { label: "Muy grave", tone: "danger" },
+const SEVERITY: Record<
+  string,
+  { label: string; tone: StatTone; variant?: "tinted" | "outlined"; icon?: React.ReactNode }
+> = {
+  leve: { label: "Leve", tone: "default", variant: "outlined" },
+  grave: { label: "Grave", tone: "warning", icon: <IconAlertTriangle size={12} /> },
+  muy_grave: { label: "Muy grave", tone: "danger", icon: <IconShieldExclamation size={12} /> },
 };
 
 const formatDate = (value?: string | null): string => {
@@ -237,6 +240,8 @@ const DisciplinaryTab: React.FC<DisciplinaryTabProps> = ({ employee }) => {
                           size="small"
                           label={severity.label}
                           tone={severity.tone}
+                          variant={severity.variant}
+                          icon={severity.icon}
                         />
                       </TableCell>
                       <TableCell sx={tableCellStyles}>

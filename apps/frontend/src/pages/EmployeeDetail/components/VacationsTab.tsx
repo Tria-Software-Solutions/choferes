@@ -17,7 +17,7 @@ import { StatusBadge } from "../../../components/Layout";
 import type { StatTone } from "../../../components/Layout/StatCard.component";
 import ResponsiveTable from "../../../components/Table/ResponsiveTable/ResponsiveTable.component";
 import { DotsLoader } from "../../../components/Loader";
-import { IconBan, IconCalendarWeek, IconCheck, IconInbox, IconListCheck, IconPencil, IconPlus, IconRefresh, IconTrash } from "@tabler/icons-react";
+import { IconBan, IconCalendarWeek, IconCheck, IconClock, IconInbox, IconListCheck, IconPencil, IconPlus, IconRefresh, IconTrash, IconX } from "@tabler/icons-react";
 import { Employee } from "../../../models/Employee";
 import { Vacation, VacationStatus } from "../../../models/Vacation";
 import { AppDispatch } from "../../../store/store";
@@ -60,10 +60,13 @@ interface VacationsTabProps {
   onEmployeeRefresh: () => Promise<void> | void;
 }
 
-const STATUS: Record<VacationStatus, { label: string; tone: StatTone }> = {
-  pending: { label: "Pendiente", tone: "warning" },
-  approved: { label: "Aprobada", tone: "success" },
-  rejected: { label: "Rechazada", tone: "danger" },
+const STATUS: Record<
+  VacationStatus,
+  { label: string; tone: StatTone; variant?: "tinted" | "outlined"; icon?: React.ReactNode }
+> = {
+  pending: { label: "Pendiente", tone: "warning", icon: <IconClock size={12} /> },
+  approved: { label: "Aprobada", tone: "success", icon: <IconCheck size={12} /> },
+  rejected: { label: "Rechazada", tone: "danger", variant: "outlined", icon: <IconX size={12} /> },
 };
 
 // Formats a YYYY-MM-DD string as DD/MM/YYYY without timezone drift.
@@ -392,7 +395,13 @@ const VacationsTab: React.FC<VacationsTabProps> = ({ employee, onEmployeeRefresh
                         {vacation.daysRequested}
                       </TableCell>
                       <TableCell sx={tableCellStyles}>
-                        <StatusBadge size="small" label={status.label} tone={status.tone} />
+                        <StatusBadge
+                          size="small"
+                          label={status.label}
+                          tone={status.tone}
+                          variant={status.variant}
+                          icon={status.icon}
+                        />
                       </TableCell>
                       <TableCell sx={tableCellStyles}>
                         {vacation.reason || "—"}

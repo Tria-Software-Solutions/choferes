@@ -63,12 +63,12 @@ interface LicensesTabProps {
 
 const STATUS: Record<
   string,
-  { label: string; tone: StatTone }
+  { label: string; tone: StatTone; variant?: "tinted" | "outlined"; icon?: React.ReactNode }
 > = {
-  vigente: { label: "Vigente", tone: "success" },
-  por_vencer: { label: "Por vencer", tone: "warning" },
-  vencida: { label: "Vencida", tone: "danger" },
-  sin_vencimiento: { label: "Sin vencimiento", tone: "default" },
+  vigente: { label: "Vigente", tone: "info", variant: "outlined", icon: <IconId size={12} /> },
+  por_vencer: { label: "Por vencer", tone: "warning", icon: <IconAlertTriangle size={12} /> },
+  vencida: { label: "Vencida", tone: "danger", icon: <IconAlertTriangle size={12} /> },
+  sin_vencimiento: { label: "Sin vencimiento", tone: "default", variant: "outlined" },
 };
 
 // Formats a YYYY-MM-DD string as DD/MM/YYYY without timezone drift.
@@ -409,11 +409,15 @@ const LicensesTab: React.FC<LicensesTabProps> = ({ employee }) => {
                             size="small"
                             label={status.label}
                             tone={status.tone}
+                            variant={status.variant}
+                            icon={status.icon}
                           />
                           {pending && (
                             <StatusBadge
                               size="small"
                               tone="warning"
+                              variant="outlined"
+                              icon={<IconClock size={12} />}
                               label={pending.action === "delete" ? "Baja en revisión" : "Cambio en revisión"}
                             />
                           )}
