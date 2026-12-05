@@ -35,6 +35,7 @@ const EmployeeMobileList: React.FC<EmployeeMobileListProps> = ({ employees, getM
                   avatar: employee.avatar,
                 }}
                 size={44}
+                sx={inactive ? { opacity: 0.45, filter: "grayscale(70%)" } : undefined}
               />
             }
             title={fullName}
