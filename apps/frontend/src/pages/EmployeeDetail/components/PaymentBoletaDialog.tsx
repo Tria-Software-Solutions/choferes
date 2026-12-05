@@ -57,6 +57,7 @@ interface PaymentBoletaDialogProps {
   open: boolean;
   onClose: () => void;
   payment: Payment | null;
+  initialEditing?: boolean;
 }
 
 export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; tone: StatTone }> = {
@@ -161,7 +162,12 @@ const errorMessage = (error: unknown, fallback: string) =>
 // The pay slip: an exact on-screen replica of the "Comprobante de pago" that
 // can be edited cell by cell (automatic values stay automatic until typed
 // over), downloaded as PDF or emailed to the employee.
-const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose, payment }) => {
+const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({
+  open,
+  onClose,
+  payment,
+  initialEditing = false,
+}) => {
   const dispatch = useDispatch<AppDispatch>();
   const theme = useTheme();
   const { colors, borders } = theme.tokens;
@@ -183,10 +189,37 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
   const [notesDraft, setNotesDraft] = useState("");
   const [busy, setBusy] = useState<"save" | "send" | "download" | null>(null);
 
+  const populateEditor = (target: Payment) => {
+    const amounts = amountsOf(target);
+    setDraft(
+      Object.fromEntries(
+        PAYMENT_CONCEPTS.map(({ field }) => [field, formatAmountNumber(amounts[field])]),
+      ) as Record<PaymentAmountField, string>,
+    );
+    setManual(new Set(target.manualFields ?? []));
+    setExtraDraft(
+      (target.extraItems ?? []).map((item) => {
+        const numeric = Number(item.amount) || 0;
+        return {
+          label: item.label,
+          amount: formatAmountNumber(Math.abs(numeric)),
+          kind: numeric < 0 ? "deduction" : "earning",
+        };
+      }),
+    );
+    setNotesDraft(target.notes ?? "");
+    setApplySocialCharges(Boolean(target.applySocialCharges));
+  };
+
   useEffect(() => {
     setCurrent(payment);
-    setEditing(false);
-  }, [payment]);
+    if (payment && open && initialEditing && canEdit && payment.status !== "cancelled") {
+      populateEditor(payment);
+      setEditing(true);
+    } else {
+      setEditing(false);
+    }
+  }, [payment, open, initialEditing, canEdit]);
 
   const merge = (updated: Payment) =>
     setCurrent((prev) => ({ ...updated, employee: updated.employee ?? prev?.employee }));
@@ -227,25 +260,7 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
 
   const startEditing = () => {
     if (!current) return;
-    const amounts = amountsOf(current);
-    setDraft(
-      Object.fromEntries(
-        PAYMENT_CONCEPTS.map(({ field }) => [field, formatAmountNumber(amounts[field])]),
-      ) as Record<PaymentAmountField, string>,
-    );
-    setManual(new Set(current.manualFields ?? []));
-    setExtraDraft(
-      (current.extraItems ?? []).map((item) => {
-        const numeric = Number(item.amount) || 0;
-        return {
-          label: item.label,
-          amount: formatAmountNumber(Math.abs(numeric)),
-          kind: numeric < 0 ? "deduction" : "earning",
-        };
-      }),
-    );
-    setNotesDraft(current.notes ?? "");
-    setApplySocialCharges(Boolean(current.applySocialCharges));
+    populateEditor(current);
     setEditing(true);
   };
 
