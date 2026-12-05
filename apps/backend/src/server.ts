@@ -191,6 +191,8 @@ app.use((req, res, next) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/health", healthRoutes);
+// Lightweight wake-up endpoint for client pre-warming (does not touch the DB).
+app.get("/ping", (_req, res) => res.status(200).json({ ok: true }));
 app.use("/api/users", userRoutes);
 app.use("/api/roles", roleRoutes);
 app.use("/api/permissions", permissionRoutes);
