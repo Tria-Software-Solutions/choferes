@@ -10,13 +10,13 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Tooltip,
   Typography,
   useTheme,
 } from "@mui/material";
 import ResponsiveTable from "../../../components/Table/ResponsiveTable/ResponsiveTable.component";
 import { DotsLoader } from "../../../components/Loader";
-import { IconEye, IconInbox, IconMail, IconMailForward, IconPencil, IconPlus, IconReceipt, IconTrash } from "@tabler/icons-react";
+import PremiumTooltip from "../../../components/PremiumTooltip/PremiumTooltip.component";
+import { IconDownload, IconEye, IconInbox, IconMail, IconMailForward, IconPencil, IconPlus, IconReceipt, IconTrash } from "@tabler/icons-react";
 import { Employee } from "../../../models/Employee";
 import { Payment } from "../../../models/Payment";
 import { AppDispatch } from "../../../store/store";
@@ -42,7 +42,7 @@ import { StatusBadge } from "../../../components/Layout";
 import { formatBoletaPeriod, formatColones, getPeriodEndISO } from "../../../utils/boletaFormat";
 import { submitButton } from "../../Forms/sharedStyles";
 import SectionHeader from "./SectionHeader";
-import { buildPaymentSlipBase64, getBiweeklyPeriodLabel } from "../../../utils/paymentSlipPdf";
+import { buildPaymentSlipBase64, downloadPaymentSlip, getBiweeklyPeriodLabel } from "../../../utils/paymentSlipPdf";
 import {
   cardStackStyles,
   fillSectionPaperStyles,
@@ -90,10 +90,32 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
   const [deleteTarget, setDeleteTarget] = useState<Payment | null>(null);
   const [sendTarget, setSendTarget] = useState<Payment | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
 
   const canCreate = userPermissions.includes(PERMISSION_CODES.CREATE_PAYMENT);
   const canSend = userPermissions.includes(PERMISSION_CODES.SEND_PAYMENT_EMAIL);
   const canDelete = userPermissions.includes(PERMISSION_CODES.DELETE_PAYMENT);
+
+  const withEmployee = (payment: Payment): Payment => ({
+    ...payment,
+    employee: payment.employee ?? {
+      id: employee.id,
+      firstName: employee.firstName,
+      lastName: employee.lastName,
+      email: employee.email ?? null,
+    },
+  });
+
+  const handleDownload = async (payment: Payment) => {
+    setDownloadingId(payment.id);
+    try {
+      await downloadPaymentSlip(withEmployee(payment));
+    } catch (error) {
+      showNotification(errorMessage(error, "No se pudo generar el PDF"), { severity: "error" });
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   useEffect(() => {
     setLoaded(false);
@@ -261,7 +283,7 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                       </TableCell>
                       <TableCell sx={tableCellStyles}>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexWrap: "wrap" }}>
-                          <Tooltip
+                          <PremiumTooltip
                             title={
                               payment.status === "sent" && payment.emailSentAt
                                 ? `Enviada el ${new Date(payment.emailSentAt).toLocaleString("es-CR")}`
@@ -273,38 +295,69 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                             <span>
                               <StatusBadge label={status.label} tone={status.tone} size="small" />
                             </span>
-                          </Tooltip>
+                          </PremiumTooltip>
                           {payment.status === "pending" && payment.emailSentAt && (
-                            <Tooltip title="Se modificó después de enviarla: reenvíala para que el empleado reciba la versión actual">
+                            <PremiumTooltip title="Se modificó después de enviarla: reenvíala para que el empleado reciba la versión actual">
                               <Typography
                                 variant="caption"
                                 sx={{ color: "info.main", fontWeight: 500, whiteSpace: "nowrap" }}
                               >
                                 Cambios sin reenviar
                               </Typography>
-                            </Tooltip>
+                            </PremiumTooltip>
                           )}
                           {payment.isManual && (
-                            <Tooltip title="Tiene montos editados a mano">
+                            <PremiumTooltip title="Tiene montos editados a mano">
                               <Box component="span" sx={{ display: "inline-flex", color: "text.secondary" }}>
                                 <IconPencil size={14} />
                               </Box>
-                            </Tooltip>
+                            </PremiumTooltip>
                           )}
                         </Box>
                       </TableCell>
                       <TableCell sx={tableCellStyles} align="right">
                         <Box
                           sx={{
-                            display: "flex",
+                            display: "inline-flex",
                             alignItems: "center",
                             justifyContent: "flex-end",
-                            gap: 0.5,
+                            gap: 0.25,
+                            p: 0.35,
+                            borderRadius: "10px",
+                            backgroundColor: theme.tokens.colors.surfaceSunken,
+                            border: theme.tokens.borders.hairline,
                           }}
                           onClick={(event) => event.stopPropagation()}
                         >
+                          <PremiumTooltip title="Ver boleta">
+                            <IconButton
+                              size="small"
+                              aria-label="Ver boleta"
+                              onClick={() => setBoletaPayment(payment)}
+                              sx={[neutralButtonStyles(theme), { width: 28, height: 28, borderRadius: "7px" }]}
+                            >
+                              <IconEye size={15} />
+                            </IconButton>
+                          </PremiumTooltip>
+                          <PremiumTooltip title="Descargar PDF">
+                            <span>
+                              <IconButton
+                                size="small"
+                                aria-label="Descargar PDF"
+                                disabled={isBusy || downloadingId === payment.id}
+                                onClick={() => void handleDownload(payment)}
+                                sx={[neutralButtonStyles(theme), { width: 28, height: 28, borderRadius: "7px" }]}
+                              >
+                                {downloadingId === payment.id ? (
+                                  <DotsLoader size="xs" color="currentColor" />
+                                ) : (
+                                  <IconDownload size={15} />
+                                )}
+                              </IconButton>
+                            </span>
+                          </PremiumTooltip>
                           {canSend && payment.status !== "cancelled" && (
-                            <Tooltip
+                            <PremiumTooltip
                               title={
                                 !employee.email
                                   ? "El empleado no tiene correo registrado"
@@ -319,41 +372,58 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                                   aria-label={payment.status === "sent" ? "Reenviar por correo" : "Enviar por correo"}
                                   disabled={isBusy || !employee.email}
                                   onClick={() => setSendTarget(payment)}
-                                  sx={neutralButtonStyles(theme)}
+                                  sx={[
+                                    neutralButtonStyles(theme),
+                                    {
+                                      width: 28,
+                                      height: 28,
+                                      borderRadius: "7px",
+                                      ...(payment.status === "pending" && employee.email
+                                        ? {
+                                            color: theme.tokens.colors.accent,
+                                            "&:hover": {
+                                              backgroundColor: theme.tokens.colors.accentSoft,
+                                              color: theme.tokens.colors.accent,
+                                            },
+                                          }
+                                        : {}),
+                                    },
+                                  ]}
                                 >
                                   {payment.status === "sent" ? (
-                                    <IconMailForward size={16} />
+                                    <IconMailForward size={15} />
                                   ) : (
-                                    <IconMail size={16} />
+                                    <IconMail size={15} />
                                   )}
                                 </IconButton>
                               </span>
-                            </Tooltip>
+                            </PremiumTooltip>
                           )}
-                          <Tooltip title="Ver boleta">
-                            <IconButton
-                              size="small"
-                              aria-label="Ver boleta"
-                              onClick={() => setBoletaPayment(payment)}
-                              sx={neutralButtonStyles(theme)}
-                            >
-                              <IconEye size={16} />
-                            </IconButton>
-                          </Tooltip>
                           {canDelete && (
-                            <Tooltip title="Eliminar">
-                              <span>
-                                <IconButton
-                                  size="small"
-                                  aria-label="Eliminar"
-                                  disabled={isBusy}
-                                  onClick={() => setDeleteTarget(payment)}
-                                  sx={deleteButtonStyles(theme)}
-                                >
-                                  <IconTrash size={16} />
-                                </IconButton>
-                              </span>
-                            </Tooltip>
+                            <>
+                              <Box
+                                aria-hidden
+                                sx={{
+                                  width: "1px",
+                                  height: 16,
+                                  mx: 0.25,
+                                  backgroundColor: theme.tokens.colors.borderHairline,
+                                }}
+                              />
+                              <PremiumTooltip title="Eliminar">
+                                <span>
+                                  <IconButton
+                                    size="small"
+                                    aria-label="Eliminar"
+                                    disabled={isBusy}
+                                    onClick={() => setDeleteTarget(payment)}
+                                    sx={[deleteButtonStyles(theme), { width: 28, height: 28, borderRadius: "7px" }]}
+                                  >
+                                    <IconTrash size={15} />
+                                  </IconButton>
+                                </span>
+                              </PremiumTooltip>
+                            </>
                           )}
                         </Box>
                       </TableCell>
