@@ -109,9 +109,26 @@ describe("resolveAmounts", () => {
     expect(manualFields).toEqual(["regularSalary", "mileage"]);
   });
 
-  it("no sobreescribe unas cargas sociales ingresadas a mano", () => {
-    const { amounts } = resolveAmounts(80, 2000, { socialCharges: 1234.56 });
+  it("no sobreescribe unas cargas sociales ingresadas a mano cuando estan activadas", () => {
+    const { amounts, manualFields } = resolveAmounts(
+      80,
+      2000,
+      { socialCharges: 1234.56 },
+      { applySocialCharges: true },
+    );
     expect(amounts.socialCharges).toBe(1234.56);
+    expect(manualFields).toContain("socialCharges");
+  });
+
+  it("fuerza cargas sociales en 0 y las excluye de manualFields cuando estan desactivadas", () => {
+    const { amounts, manualFields } = resolveAmounts(
+      80,
+      2000,
+      { socialCharges: 1234.56 },
+      { applySocialCharges: false },
+    );
+    expect(amounts.socialCharges).toBe(0);
+    expect(manualFields).not.toContain("socialCharges");
   });
 
   it("aplica 10.83% de cargas sociales cuando applySocialCharges está activo", () => {
@@ -187,11 +204,17 @@ describe("calculateBiweeklyBreakdown", () => {
       { date: new Date(2026, 8, 1), schedule: scheduleFor(10) },
     ]);
 
-    const result = await calculateBiweeklyBreakdown(7, 17, 2026, {
-      overtimePay: 5000,
-      socialCharges: 1070,
-      deductions: 300,
-    });
+    const result = await calculateBiweeklyBreakdown(
+      7,
+      17,
+      2026,
+      {
+        overtimePay: 5000,
+        socialCharges: 1070,
+        deductions: 300,
+      },
+      { applySocialCharges: true },
+    );
 
     expect(result.regularSalary).toBe(10000);
     expect(result.overtimePay).toBe(5000);

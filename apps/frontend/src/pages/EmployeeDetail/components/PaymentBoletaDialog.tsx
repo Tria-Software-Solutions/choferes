@@ -76,7 +76,7 @@ const amountsOf = (payment: Payment): PaymentAmounts => ({
   overtimePay: Number(payment.overtimePay) || 0,
   mileage: Number(payment.mileage) || 0,
   others: Number(payment.others) || 0,
-  socialCharges: Number(payment.socialCharges) || 0,
+  socialCharges: payment.applySocialCharges ? Number(payment.socialCharges) || 0 : 0,
   deductions: Number(payment.deductions) || 0,
 });
 
@@ -214,7 +214,10 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
   const previewTotal = previewAmounts
     ? editing
       ? round2(totalOf(previewAmounts) + extraSum)
-      : round2(Number(current?.totalPayable) || totalOf(previewAmounts))
+      : round2(
+          (Number(current?.totalPayable) || totalOf(previewAmounts)) +
+            (!current?.applySocialCharges ? Number(current?.socialCharges) || 0 : 0),
+        )
     : 0;
   const invalidExtra =
     editing && extraDraft.some((row) => !isBlankExtra(row) && !isValidExtra(row));
@@ -280,7 +283,10 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
     if (JSON.stringify(extraItems) !== JSON.stringify(current.extraItems ?? [])) {
       input.extraItems = extraItems;
     }
-    if (applySocialCharges !== Boolean(current.applySocialCharges)) {
+    if (
+      applySocialCharges !== Boolean(current.applySocialCharges) ||
+      (!applySocialCharges && Number(current.socialCharges) > 0)
+    ) {
       input.applySocialCharges = applySocialCharges;
     }
     if ((current.notes ?? "") !== notesDraft) input.notes = notesDraft.trim() || null;

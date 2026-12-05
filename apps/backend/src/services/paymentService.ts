@@ -283,13 +283,15 @@ export const updatePayment = async (id: number, input: UpdatePaymentInput) => {
     Object.keys(typed).length > 0 ||
     resetFields.length > 0 ||
     extraItemsInput !== undefined ||
-    applySocialChargesInput !== undefined
+    applySocialChargesInput !== undefined ||
+    (!payment.applySocialCharges && Number(payment.socialCharges) > 0)
   ) {
     const extraItems = extraItemsInput ?? normalizeExtraItems(payment.extraItems);
     const applySocialCharges = applySocialChargesInput ?? Boolean(payment.applySocialCharges);
     const manual = new Set<AmountField>(storedManualFields(payment));
     (Object.keys(typed) as AmountField[]).forEach((field) => manual.add(field));
     resetFields.forEach((field) => manual.delete(field));
+    if (!applySocialCharges) manual.delete("socialCharges");
 
     const overrides: PaymentOverrides = {
       ...manualOverrides(payment, manual),
