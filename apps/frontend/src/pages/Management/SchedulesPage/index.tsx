@@ -97,7 +97,6 @@ const SchedulesPage: React.FC = () => {
     (state: RootState) => state.schedules
   );
   const { showNotification } = useAppNotifications();
-  const [filteredSchedules, setFilteredSchedules] = useState<Schedule[]>([]);
   const [editRowId, setEditRowId] = useState<number | null>(null);
   const [editFields, setEditFields] = useState<{
     label: string;
@@ -141,11 +140,10 @@ const SchedulesPage: React.FC = () => {
     );
   }, [dispatch, debouncedSearch, location.pathname]);
 
-  // Filter schedules by search input (client-side for instant feedback)
-  useEffect(() => {
+  // Filter schedules by search input (derived with useMemo for instant feedback)
+  const filteredSchedules = useMemo(() => {
     if (!search) {
-      setFilteredSchedules(sortSchedulesByType(schedules, customOrderIds));
-      return;
+      return sortSchedulesByType(schedules, customOrderIds);
     }
 
     const normalizedSearch = normalizeString(search);
@@ -159,7 +157,7 @@ const SchedulesPage: React.FC = () => {
         `${schedule.label} ${daysString} ${schedule.hours}`
       ).includes(normalizedSearch);
     });
-    setFilteredSchedules(sortSchedulesByType(newFilteredSchedules, customOrderIds));
+    return sortSchedulesByType(newFilteredSchedules, customOrderIds);
   }, [search, schedules, customOrderIds]);
 
   // Update edit form validity when fields or per-day hours change

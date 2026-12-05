@@ -85,9 +85,6 @@ const VehiclesPage: React.FC = () => {
     (state: RootState) => state.vehicles
   );
   const { showNotification } = useAppNotifications();
-  const [filteredWeekVehicles, setFilteredWeekVehicles] = useState<Vehicle[]>(
-    []
-  );
   const [totalCount, setTotalCount] = useState(0);
   const [editRowId, setEditRowId] = useState<number | null>(null);
   const [editFields, setEditFields] = useState({
@@ -165,8 +162,8 @@ const VehiclesPage: React.FC = () => {
     setTotalCount(filteredVehicles.length);
   }, [filteredVehicles]);
 
-  // Filter vehicles for the selected week
-  useEffect(() => {
+  // Filter vehicles for the selected week (derived with useMemo)
+  const filteredWeekVehicles = useMemo(() => {
     const date = selectedDate;
     const dayOfWeek = date.getDay();
 
@@ -178,12 +175,10 @@ const VehiclesPage: React.FC = () => {
     endOfWeek.setDate(startOfWeek.getDate() + 6);
     endOfWeek.setHours(23, 59, 59, 999);
 
-    const vehiclesThisWeek = allVehicles.filter((vehicle) => {
+    return allVehicles.filter((vehicle) => {
       const parkedDate = new Date(vehicle.parkingDate);
       return parkedDate >= startOfWeek && parkedDate <= endOfWeek;
     });
-
-    setFilteredWeekVehicles(vehiclesThisWeek);
   }, [allVehicles, selectedDate]);
 
   // Validate edit fields for vehicle
