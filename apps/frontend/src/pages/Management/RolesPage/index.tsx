@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuthContext } from "../../../context/AuthContext";
 import { Employee } from "../../../models/Employee";
-import { Schedule } from "../../../models/Schedule";
 
 import { useSelector, useDispatch } from "react-redux";
 import { RootState, AppDispatch } from "../../../store/store";
@@ -103,12 +102,9 @@ const RolesPage: React.FC = () => {
   const { schedules, isLoadingSchedules, customOrderIds } = useSelector(
     (state: RootState) => state.schedules
   );
-  const { hoursWorked, isLoadingHoursWorked } = useSelector(
+  const { hoursWorked } = useSelector(
     (state: RootState) => state.hoursWorked
   );
-  const [filteredEmployees, setFilteredEmployees] = useState<Employee[]>([]);
-  // Cómo mostrar los nombres del tablero: es un setting global (Configuración →
-  // Apariencia), no un control de esta página; acá solo se lee el valor.
   const { nameFormat } = useEmployeeNameFormatSetting();
 
   // El buscador se recuerda entre navegaciones.
@@ -120,26 +116,22 @@ const RolesPage: React.FC = () => {
     () => employees.filter((employee) => employee.isActive !== false),
     [employees],
   );
-  const [filteredSchedules, setFilteredSchedules] = useState<Schedule[]>([]);
   const hoursWorkedRef = useRef(hoursWorked);
   useEffect(() => { hoursWorkedRef.current = hoursWorked; }, [hoursWorked]);
   const {
     weeklySummaries,
-    isLoadingWeeklySummaries,
     getWeeklySummaries,
     updateWeeklySummary,
     createOrUpdateWeeklySummary,
   } = useWeeklySummaries();
   const {
     biweeklySummaries,
-    isLoadingBiweeklySummaries,
     getBiweeklySummaries,
     createOrUpdateBiweeklySummary,
     updateBiweeklySummary,
   } = useBiweeklySummaries();
   const {
     monthlySummaries,
-    isLoadingMonthlySummaries,
     getMonthlySummaries,
     createOrUpdateMonthlySummary,
     updateMonthlySummary,
@@ -203,53 +195,45 @@ const RolesPage: React.FC = () => {
     dispatch(fetchSchedules({}));
   }, [dispatch, location.pathname]);
 
-  // Initialize filteredSchedules with all schedules (sorted by saved custom order)
-  useEffect(() => {
-    setFilteredSchedules(sortSchedulesByType(schedules, customOrderIds));
-  }, [schedules, customOrderIds]);
+  // Solo mostrar el estado de carga inicial cuando aún no hay datos; los
+  // refrescos en segundo plano (p. ej. al asignar un turno o cambiar de semana)
+  // no deben desmontar WeeklyBoard.
+  const isInitialLoading =
+    (isLoadingEmployees && employees.length === 0) ||
+    (isLoadingSchedules && schedules.length === 0);
 
-  const isLoading =
-    isLoadingEmployees ||
-    isLoadingSchedules ||
-    isLoadingHoursWorked ||
-    isLoadingWeeklySummaries ||
-    isLoadingBiweeklySummaries ||
-    isLoadingMonthlySummaries;
-
-  // Smart search: cada categoría se filtra independientemente.
-  // Si el texto coincide con empleados → filtra empleados; si no, muestra todos.
-  // Si coincide con horarios → filtra horarios; si no, muestra todos.
-  useEffect(() => {
+  // Smart search: cada categoría se filtra independientemente (derivado con
+  // useMemo para evitar un doble render por efecto).
+  const { filteredEmployees, filteredSchedules } = useMemo(() => {
     const normalizeString = (str: string) =>
       str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
     const normalizedSearch = normalizeString(search).toLowerCase().trim();
+    const allSortedSchedules = sortSchedulesByType(schedules, customOrderIds);
 
     if (!normalizedSearch) {
-      setFilteredEmployees(visibleEmployees);
-      setFilteredSchedules(sortSchedulesByType(schedules, customOrderIds));
-      return;
+      return {
+        filteredEmployees: visibleEmployees,
+        filteredSchedules: allSortedSchedules,
+      };
     }
 
-    // Buscar en empleados — si hay match, filtrar; si no, mostrar todos
     const matchedEmployees = visibleEmployees.filter((employee) =>
       normalizeString(`${employee.firstName} ${employee.lastName}`)
         .toLowerCase()
-        .includes(normalizedSearch)
+        .includes(normalizedSearch),
     );
-    setFilteredEmployees(matchedEmployees.length > 0 ? matchedEmployees : visibleEmployees);
-
-    // Buscar en horarios — si hay match, filtrar; si no, mostrar todos
     const matchedSchedules = schedules.filter((schedule) =>
-      normalizeString(schedule.label)
-        .toLowerCase()
-        .includes(normalizedSearch)
+      normalizeString(schedule.label).toLowerCase().includes(normalizedSearch),
     );
-    setFilteredSchedules(
-      matchedSchedules.length > 0
-        ? sortSchedulesByType(matchedSchedules, customOrderIds)
-        : sortSchedulesByType(schedules, customOrderIds)
-    );
+
+    return {
+      filteredEmployees: matchedEmployees.length > 0 ? matchedEmployees : visibleEmployees,
+      filteredSchedules:
+        matchedSchedules.length > 0
+          ? sortSchedulesByType(matchedSchedules, customOrderIds)
+          : allSortedSchedules,
+    };
   }, [search, visibleEmployees, schedules, customOrderIds]);
 
 
@@ -328,16 +312,17 @@ const RolesPage: React.FC = () => {
     }
   }, [refreshSummaries, showNotification]);
 
+  const hasSyncedSummariesRef = useRef(false);
   useEffect(() => {
     // Keep the summaries of the current period in sync with the server. Runs
-    // once the initial data is loaded (replaces the old client-side backfill);
-    // individual recalculations happen server-side on every assignment change.
-    // Read-only users only refresh: the write endpoint would answer 403.
+    // once the initial data is loaded; individual recalculations happen
+    // server-side on every assignment change.
+    if (hasSyncedSummariesRef.current || employees.length === 0 || schedules.length === 0) {
+      return undefined;
+    }
+    hasSyncedSummariesRef.current = true;
     let cancelled = false;
     const syncCurrentPeriodSummaries = async () => {
-      if (employees.length === 0 || schedules.length === 0) {
-        return;
-      }
       try {
         if (canRecalculate) {
           await recalculateSummaries({});
@@ -777,9 +762,7 @@ const RolesPage: React.FC = () => {
   };
 
   const handleExportRef = useRef(handleExport);
-  useEffect(() => {
-    handleExportRef.current = handleExport;
-  });
+  handleExportRef.current = handleExport;
 
   const exportOptions = useMemo(() => {
     const options = [];
@@ -880,7 +863,7 @@ const RolesPage: React.FC = () => {
         {/* The board needs a definite height: on phones it takes the viewport
             (scroll the page to reach it), on desktop it fills the card. */}
         <PageBody sx={{ height: { xs: "calc(100dvh - 88px)", md: "auto" }, minHeight: { xs: 480, md: 0 } }}>
-          {isLoading ? (
+          {isInitialLoading ? (
             <LoadingState label="Cargando roles…" />
           ) : !userPermissions.includes(PERMISSION_CODES.VIEW_ROLES) ? (
             <EmptyState icon={<IconLockAccess />} title="No tienes permisos para ver roles" />

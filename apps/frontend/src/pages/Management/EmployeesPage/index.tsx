@@ -306,6 +306,14 @@ const EmployeesPage: React.FC = () => {
       setIsSubmitting(true);
       await dispatch(createEmployee(newEmployee)).unwrap();
       setOpenAddModal(false);
+      // Refresca en segundo plano para garantizar sincronía con filtros y orden del servidor.
+      void dispatch(
+        fetchEmployees({
+          search: debouncedSearch || undefined,
+          isActive: statusFilter === 'all' ? undefined : statusFilter === 'active',
+        }),
+      );
+      void dispatch(fetchAllEmployees());
       showNotification(NOTIFICATIONS.EMPLOYEE_CREATE_SUCCESS, {
         severity: 'success',
         duration: 3000,
@@ -341,12 +349,12 @@ const EmployeesPage: React.FC = () => {
     setAvatarLoadFailed(false);
   }, [avatarDialogEmployee?.avatar]);
 
-  const handleOpenAvatarDialog = (employee: Employee) => {
+  const handleOpenAvatarDialog = useCallback((employee: Employee) => {
     setAvatarDialogEmployee(employee);
     setSelectedFile(null);
     setAvatarPreview(null);
     setAvatarLoadFailed(false);
-  };
+  }, []);
 
   // Resets the dialog state (no guard) — used by the guarded close handler
   // and by the success paths, which must close even while uploading.

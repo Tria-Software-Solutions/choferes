@@ -140,6 +140,13 @@ export const removeEmployeeAvatar = createAsyncThunk(
   },
 );
 
+const sortByFirstName = (list: Employee[]): Employee[] =>
+  [...list].sort((a, b) =>
+    `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`, "es", {
+      sensitivity: "base",
+    }),
+  );
+
 const employeeSlice = createSlice({
   name: "employees",
   initialState,
@@ -173,8 +180,8 @@ const employeeSlice = createSlice({
       .addCase(
         createEmployee.fulfilled,
         (state, action: PayloadAction<Employee>) => {
-          state.employees = [...state.employees, action.payload];
-          state.allEmployees = [...state.allEmployees, action.payload];
+          state.employees = sortByFirstName([...state.employees, action.payload]);
+          state.allEmployees = sortByFirstName([...state.allEmployees, action.payload]);
           state.totalCountEmployees += 1;
         },
       )
@@ -183,11 +190,15 @@ const employeeSlice = createSlice({
         (state, action: PayloadAction<Employee>) => {
           // Update a employee in the state after editing with fresh data from server
           const updatedEmployee = action.payload;
-          state.employees = state.employees.map((employee) =>
-            employee.id === updatedEmployee.id ? updatedEmployee : employee,
+          state.employees = sortByFirstName(
+            state.employees.map((employee) =>
+              employee.id === updatedEmployee.id ? updatedEmployee : employee,
+            ),
           );
-          state.allEmployees = state.allEmployees.map((employee) =>
-            employee.id === updatedEmployee.id ? updatedEmployee : employee,
+          state.allEmployees = sortByFirstName(
+            state.allEmployees.map((employee) =>
+              employee.id === updatedEmployee.id ? updatedEmployee : employee,
+            ),
           );
         },
       )
