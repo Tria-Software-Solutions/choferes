@@ -310,18 +310,21 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                               </Typography>
                             </PremiumTooltip>
                           )}
-                          {payment.isManual && (
-                            <PremiumTooltip title="Tiene montos editados a mano">
-                              <Box component="span" sx={{ display: "inline-flex", color: "text.secondary" }}>
-                                <IconPencil size={14} />
-                              </Box>
-                            </PremiumTooltip>
-                          )}
                         </Box>
                       </TableCell>
                       <TableCell sx={tableCellStyles} align="right">
                         <RowActions>
-                          {canEdit && payment.status !== "cancelled" ? (
+                          <PremiumTooltip title="Ver boleta">
+                            <IconButton
+                              size="small"
+                              aria-label="Ver boleta"
+                              onClick={() => setBoletaState({ payment, editing: false })}
+                              sx={[neutralButtonStyles(theme), rowActionButtonSx]}
+                            >
+                              <IconEye size={15} />
+                            </IconButton>
+                          </PremiumTooltip>
+                          {canEdit && payment.status !== "cancelled" && (
                             <PremiumTooltip title="Editar boleta">
                               <IconButton
                                 size="small"
@@ -330,17 +333,6 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                                 sx={[editButtonStyles(theme), rowActionButtonSx]}
                               >
                                 <IconPencil size={15} />
-                              </IconButton>
-                            </PremiumTooltip>
-                          ) : (
-                            <PremiumTooltip title="Ver boleta">
-                              <IconButton
-                                size="small"
-                                aria-label="Ver boleta"
-                                onClick={() => setBoletaState({ payment, editing: false })}
-                                sx={[neutralButtonStyles(theme), rowActionButtonSx]}
-                              >
-                                <IconEye size={15} />
                               </IconButton>
                             </PremiumTooltip>
                           )}
