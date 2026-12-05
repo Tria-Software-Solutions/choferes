@@ -3,7 +3,6 @@ import { useDispatch } from "react-redux";
 import {
   Box,
   Button,
-  Chip,
   Divider,
   FormControlLabel,
   Grid,
@@ -1317,7 +1316,7 @@ const PersonalInfoTab: React.FC<PersonalInfoTabProps> = ({
               {/* Estado de la cuenta: usuario vinculado, si el login está
                   habilitado y sus roles. */}
               <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-                <Chip size="small" label={`@${access.username}`} sx={{ fontWeight: 600 }} />
+                <StatusBadge size="small" tone="default" label={`@${access.username}`} />
                 <StatusBadge
                   size="small"
                   tone={access.isActive ? "success" : "danger"}
@@ -1332,10 +1331,10 @@ const PersonalInfoTab: React.FC<PersonalInfoTabProps> = ({
                 />
                 {access.roles.length > 0 ? (
                   access.roles.map((role) => (
-                    <Chip key={role.id} size="small" variant="outlined" label={role.name} />
+                    <StatusBadge key={role.id} size="small" tone="default" label={role.name} />
                   ))
                 ) : (
-                  <Chip size="small" color="error" variant="outlined" label="Sin rol" />
+                  <StatusBadge size="small" tone="danger" label="Sin rol" />
                 )}
               </Box>
 

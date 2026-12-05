@@ -4,7 +4,6 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
   IconButton,
   Paper,
   TableBody,
@@ -15,6 +14,8 @@ import {
   Typography,
   useTheme,
 } from "@mui/material";
+import { StatusBadge } from "../../../components/Layout";
+import type { StatTone } from "../../../components/Layout/StatCard.component";
 import ResponsiveTable from "../../../components/Table/ResponsiveTable/ResponsiveTable.component";
 import { DotsLoader } from "../../../components/Loader";
 import { IconAlertTriangle, IconCheck, IconClock, IconId, IconInbox, IconPencil, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
@@ -62,12 +63,12 @@ interface LicensesTabProps {
 
 const STATUS: Record<
   string,
-  { label: string; color: "success" | "warning" | "error" | "default" }
+  { label: string; tone: StatTone }
 > = {
-  vigente: { label: "Vigente", color: "success" },
-  por_vencer: { label: "Por vencer", color: "warning" },
-  vencida: { label: "Vencida", color: "error" },
-  sin_vencimiento: { label: "Sin vencimiento", color: "default" },
+  vigente: { label: "Vigente", tone: "success" },
+  por_vencer: { label: "Por vencer", tone: "warning" },
+  vencida: { label: "Vencida", tone: "danger" },
+  sin_vencimiento: { label: "Sin vencimiento", tone: "default" },
 };
 
 // Formats a YYYY-MM-DD string as DD/MM/YYYY without timezone drift.
@@ -322,7 +323,7 @@ const LicensesTab: React.FC<LicensesTabProps> = ({ employee }) => {
                       </Button>
                     </>
                   ) : (
-                    <Chip size="small" color="warning" label="En revisión" />
+                    <StatusBadge size="small" tone="warning" label="En revisión" />
                   )}
                 </Box>
               );
@@ -404,17 +405,15 @@ const LicensesTab: React.FC<LicensesTabProps> = ({ employee }) => {
                       </TableCell>
                       <TableCell sx={tableCellStyles}>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexWrap: "wrap" }}>
-                          <Chip
+                          <StatusBadge
                             size="small"
                             label={status.label}
-                            color={status.color}
-                            variant={status.color === "default" ? "outlined" : "filled"}
+                            tone={status.tone}
                           />
                           {pending && (
-                            <Chip
+                            <StatusBadge
                               size="small"
-                              color="warning"
-                              variant="outlined"
+                              tone="warning"
                               label={pending.action === "delete" ? "Baja en revisión" : "Cambio en revisión"}
                             />
                           )}

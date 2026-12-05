@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from "react-redux";
 import {
   Box,
   Button,
-  Chip,
   IconButton,
   Paper,
   TableBody,
@@ -14,6 +13,8 @@ import {
   Typography,
   useTheme,
 } from "@mui/material";
+import { StatusBadge } from "../../../components/Layout";
+import type { StatTone } from "../../../components/Layout/StatCard.component";
 import ResponsiveTable from "../../../components/Table/ResponsiveTable/ResponsiveTable.component";
 import { DotsLoader } from "../../../components/Loader";
 import { IconFileText, IconInbox, IconPaperclip, IconPencil, IconPlus, IconShieldExclamation, IconTrash } from "@tabler/icons-react";
@@ -56,10 +57,10 @@ interface DisciplinaryTabProps {
   employee: Employee;
 }
 
-const SEVERITY: Record<string, { label: string; color: "default" | "warning" | "error" }> = {
-  leve: { label: "Leve", color: "default" },
-  grave: { label: "Grave", color: "warning" },
-  muy_grave: { label: "Muy grave", color: "error" },
+const SEVERITY: Record<string, { label: string; tone: StatTone }> = {
+  leve: { label: "Leve", tone: "default" },
+  grave: { label: "Grave", tone: "warning" },
+  muy_grave: { label: "Muy grave", tone: "danger" },
 };
 
 const formatDate = (value?: string | null): string => {
@@ -232,11 +233,10 @@ const DisciplinaryTab: React.FC<DisciplinaryTabProps> = ({ employee }) => {
                         ] ?? action.type}
                       </TableCell>
                       <TableCell sx={tableCellStyles}>
-                        <Chip
+                        <StatusBadge
                           size="small"
                           label={severity.label}
-                          color={severity.color}
-                          variant={severity.color === "default" ? "outlined" : "filled"}
+                          tone={severity.tone}
                         />
                       </TableCell>
                       <TableCell sx={tableCellStyles}>

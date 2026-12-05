@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from "react-redux";
 import {
   Box,
   Button,
-  Chip,
   IconButton,
   Paper,
   TableBody,
@@ -14,6 +13,8 @@ import {
   Typography,
   useTheme,
 } from "@mui/material";
+import { StatusBadge } from "../../../components/Layout";
+import type { StatTone } from "../../../components/Layout/StatCard.component";
 import ResponsiveTable from "../../../components/Table/ResponsiveTable/ResponsiveTable.component";
 import { DotsLoader } from "../../../components/Loader";
 import { IconBan, IconCalendarWeek, IconCheck, IconInbox, IconListCheck, IconPencil, IconPlus, IconRefresh, IconTrash } from "@tabler/icons-react";
@@ -59,10 +60,10 @@ interface VacationsTabProps {
   onEmployeeRefresh: () => Promise<void> | void;
 }
 
-const STATUS: Record<VacationStatus, { label: string; color: "warning" | "success" | "error" }> = {
-  pending: { label: "Pendiente", color: "warning" },
-  approved: { label: "Aprobada", color: "success" },
-  rejected: { label: "Rechazada", color: "error" },
+const STATUS: Record<VacationStatus, { label: string; tone: StatTone }> = {
+  pending: { label: "Pendiente", tone: "warning" },
+  approved: { label: "Aprobada", tone: "success" },
+  rejected: { label: "Rechazada", tone: "danger" },
 };
 
 // Formats a YYYY-MM-DD string as DD/MM/YYYY without timezone drift.
@@ -82,16 +83,27 @@ const AccrualMetric: React.FC<{ label: string; value: string; highlight?: string
   label,
   value,
   highlight,
-}) => (
-  <Box>
-    <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>
-      {label}
-    </Typography>
-    <Typography sx={{ fontWeight: 700, fontSize: "1rem", color: highlight ?? "text.primary" }}>
-      {value}
-    </Typography>
-  </Box>
-);
+}) => {
+  const { colors, borders } = useTheme().tokens;
+  return (
+    <Box
+      sx={{
+        px: 1.5,
+        py: 1.1,
+        borderRadius: "8px",
+        border: borders.hairline,
+        backgroundColor: colors.surfaceSunken,
+      }}
+    >
+      <Typography variant="caption" sx={{ color: "text.secondary", display: "block", fontSize: "0.6875rem" }}>
+        {label}
+      </Typography>
+      <Typography sx={{ fontWeight: 700, fontSize: "1rem", color: highlight ?? "text.primary", mt: 0.25 }}>
+        {value}
+      </Typography>
+    </Box>
+  );
+};
 
 // Vacation requests of a single employee. Approving deducts the balance and
 // rejecting/deleting an approved request restores it, all handled server-side.
@@ -380,7 +392,7 @@ const VacationsTab: React.FC<VacationsTabProps> = ({ employee, onEmployeeRefresh
                         {vacation.daysRequested}
                       </TableCell>
                       <TableCell sx={tableCellStyles}>
-                        <Chip size="small" label={status.label} color={status.color} />
+                        <StatusBadge size="small" label={status.label} tone={status.tone} />
                       </TableCell>
                       <TableCell sx={tableCellStyles}>
                         {vacation.reason || "—"}
