@@ -1,4 +1,16 @@
-import { buildPaymentSlipHtml } from "../services/emailService";
+const mockEmailsSend = jest.fn();
+
+jest.mock("resend", () => ({
+  Resend: jest.fn().mockImplementation(() => ({
+    emails: { send: mockEmailsSend },
+  })),
+}));
+
+import {
+  buildPaymentSlipHtml,
+  resetEmailClientForTests,
+  sendPaymentSlipEmail,
+} from "../services/emailService";
 import { formatBoletaPeriod, formatColones } from "../utils/boletaFormat";
 
 const input = {
@@ -74,5 +86,44 @@ describe("buildPaymentSlipHtml", () => {
     const html = buildPaymentSlipHtml({ ...input, employeeName: '<img src=x onerror="1">' });
     expect(html).not.toContain("<img src=x");
     expect(html).toContain("&lt;img src=x");
+  });
+});
+
+describe("sendPaymentSlipEmail", () => {
+  const prevEnv = { ...process.env };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    resetEmailClientForTests();
+    process.env.RESEND_API_KEY = "re_test_123";
+    process.env.EMAIL_FROM = "Choferes <info@choferesdealquiler.com>";
+    delete process.env.EMAIL_BCC;
+    mockEmailsSend.mockResolvedValue({ error: null });
+  });
+
+  afterAll(() => {
+    process.env = prevEnv;
+  });
+
+  it("no agrega bcc ni replyTo si EMAIL_BCC no está configurado", async () => {
+    await sendPaymentSlipEmail(input);
+    const payload = mockEmailsSend.mock.calls[0][0];
+    expect(payload.bcc).toBeUndefined();
+    expect(payload.replyTo).toBeUndefined();
+    expect(payload.to).toEqual(["juan@example.com"]);
+  });
+
+  it("envía copia oculta a EMAIL_BCC excluyendo al destinatario principal", async () => {
+    process.env.EMAIL_BCC = "administrativo@choferesdealquiler.com, juan@example.com";
+    await sendPaymentSlipEmail(input);
+    const payload = mockEmailsSend.mock.calls[0][0];
+    expect(payload.bcc).toEqual(["administrativo@choferesdealquiler.com"]);
+    expect(payload.replyTo).toBeUndefined();
+  });
+
+  it("falla con 503 si EMAIL_BCC no es un correo válido", async () => {
+    process.env.EMAIL_BCC = "administrativo";
+    await expect(sendPaymentSlipEmail(input)).rejects.toThrow("EMAIL_BCC inválido");
+    expect(mockEmailsSend).not.toHaveBeenCalled();
   });
 });
