@@ -41,16 +41,29 @@ describe("buildPaymentSlipHtml", () => {
       "Salario extraordinario",
       "Kilometraje",
       "Otros",
-      "Cargas Sociales",
       "Rebajos",
       "Total a pagar",
     ].forEach((label) => expect(html).toContain(label));
     expect(html).toContain("¢405.710,07");
-    expect(html).toContain("¢43.938,47");
-    expect(html).toContain("*Moneda: Colón CR");
+    expect(html).not.toContain("Cargas Sociales");
+    expect(html).not.toContain("¢43.938,47");
+    expect(html).toContain("*CCSS: aplicados automáticamente");
+    expect(html).toContain("max-width:100%");
+    expect(html).toContain("@media only screen");
     expect(html).toContain("Cédula Jurídica 3-101-559864");
     expect(html).toContain("cid:boleta-logo-escudo");
     expect(html).toContain("cid:boleta-logo-su-auto");
+  });
+
+  it("muestra la tarjeta del PDF adjunto solo cuando hay PDF", () => {
+    const withPdf = buildPaymentSlipHtml({
+      ...input,
+      pdfBase64: "JVBERi0=",
+      pdfFileName: "comprobante-de-pago-2026-09-30.pdf",
+    });
+    expect(withPdf).toContain("comprobante-de-pago-2026-09-30.pdf");
+    expect(withPdf).toContain(">PDF<");
+    expect(buildPaymentSlipHtml(input)).not.toContain(">PDF<");
   });
 
   it("escapa el nombre del empleado", () => {
