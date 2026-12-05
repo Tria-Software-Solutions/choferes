@@ -34,6 +34,7 @@ import { PERMISSION_CODES } from "../../../constants/permissions.constants";
 import DialogComponent from "../../../components/Dialog/Dialog.component";
 import {
   deleteButtonStyles,
+  editButtonStyles,
   neutralButtonStyles,
   RowActionDivider,
   rowActionButtonSx,
@@ -90,13 +91,14 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
   const loadError = useSelector(selectPaymentsError);
 
   const [isGenerateOpen, setIsGenerateOpen] = useState(false);
-  const [boletaPayment, setBoletaPayment] = useState<Payment | null>(null);
+  const [boletaState, setBoletaState] = useState<{ payment: Payment; editing: boolean } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Payment | null>(null);
   const [sendTarget, setSendTarget] = useState<Payment | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
 
   const canCreate = userPermissions.includes(PERMISSION_CODES.CREATE_PAYMENT);
+  const canEdit = userPermissions.includes(PERMISSION_CODES.EDIT_PAYMENT);
   const canSend = userPermissions.includes(PERMISSION_CODES.SEND_PAYMENT_EMAIL);
   const canDelete = userPermissions.includes(PERMISSION_CODES.DELETE_PAYMENT);
 
@@ -265,7 +267,7 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                     <TableRow
                       key={payment.id}
                       hover
-                      onClick={() => setBoletaPayment(payment)}
+                      onClick={() => setBoletaState({ payment, editing: false })}
                       sx={{ cursor: "pointer" }}
                     >
                       <TableCell sx={[tableCellStyles, { fontWeight: 600, whiteSpace: "nowrap" }]}>
@@ -319,16 +321,29 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                       </TableCell>
                       <TableCell sx={tableCellStyles} align="right">
                         <RowActions>
-                          <PremiumTooltip title="Ver boleta">
-                            <IconButton
-                              size="small"
-                              aria-label="Ver boleta"
-                              onClick={() => setBoletaPayment(payment)}
-                              sx={[neutralButtonStyles(theme), rowActionButtonSx]}
-                            >
-                              <IconEye size={15} />
-                            </IconButton>
-                          </PremiumTooltip>
+                          {canEdit && payment.status !== "cancelled" ? (
+                            <PremiumTooltip title="Editar boleta">
+                              <IconButton
+                                size="small"
+                                aria-label="Editar boleta"
+                                onClick={() => setBoletaState({ payment, editing: true })}
+                                sx={[editButtonStyles(theme), rowActionButtonSx]}
+                              >
+                                <IconPencil size={15} />
+                              </IconButton>
+                            </PremiumTooltip>
+                          ) : (
+                            <PremiumTooltip title="Ver boleta">
+                              <IconButton
+                                size="small"
+                                aria-label="Ver boleta"
+                                onClick={() => setBoletaState({ payment, editing: false })}
+                                sx={[neutralButtonStyles(theme), rowActionButtonSx]}
+                              >
+                                <IconEye size={15} />
+                              </IconButton>
+                            </PremiumTooltip>
+                          )}
                           <PremiumTooltip title="Descargar PDF">
                             <span>
                               <IconButton
@@ -426,9 +441,10 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
       />
 
       <PaymentBoletaDialog
-        open={Boolean(boletaPayment)}
-        onClose={() => setBoletaPayment(null)}
-        payment={boletaPayment}
+        open={Boolean(boletaState)}
+        onClose={() => setBoletaState(null)}
+        payment={boletaState?.payment ?? null}
+        initialEditing={Boolean(boletaState?.editing)}
       />
 
       <SendPaymentDialog
