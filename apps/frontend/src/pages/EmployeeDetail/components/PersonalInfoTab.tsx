@@ -1316,7 +1316,7 @@ const PersonalInfoTab: React.FC<PersonalInfoTabProps> = ({
               {/* Estado de la cuenta: usuario vinculado, si el login está
                   habilitado y sus roles. */}
               <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-                <StatusBadge size="small" tone="default" label={`@${access.username}`} />
+                <StatusBadge size="small" tone="default" variant="outlined" label={`@${access.username}`} />
                 <StatusBadge
                   size="small"
                   tone={access.isActive ? "success" : "danger"}
@@ -1331,10 +1331,16 @@ const PersonalInfoTab: React.FC<PersonalInfoTabProps> = ({
                 />
                 {access.roles.length > 0 ? (
                   access.roles.map((role) => (
-                    <StatusBadge key={role.id} size="small" tone="default" label={role.name} />
+                    <StatusBadge
+                      key={role.id}
+                      size="small"
+                      tone="accent"
+                      variant="outlined"
+                      label={role.name}
+                    />
                   ))
                 ) : (
-                  <StatusBadge size="small" tone="danger" label="Sin rol" />
+                  <StatusBadge size="small" tone="danger" variant="outlined" label="Sin rol" />
                 )}
               </Box>
 

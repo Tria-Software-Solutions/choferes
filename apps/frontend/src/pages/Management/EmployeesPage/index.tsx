@@ -52,7 +52,7 @@ import PAGE_TITLE from '../../../constants/pageTitle.constants';
 import { PERMISSION_CODES } from '../../../constants/permissions.constants';
 import NOTIFICATIONS from '../../../constants/notifications.constants';
 import MANAGEMENT from '../../../constants/management.constants';
-import { IconAlertTriangle, IconBriefcase, IconCalendarWeek, IconCamera, IconCash, IconChevronRight, IconCirclePlus, IconLoader2, IconMail, IconPhone, IconPlus, IconShieldExclamation, IconUsers, IconX } from "@tabler/icons-react";
+import { IconAlertTriangle, IconBriefcase, IconCalendarWeek, IconCamera, IconCash, IconCheck, IconChevronRight, IconCirclePlus, IconClock, IconId, IconLoader2, IconMail, IconPhone, IconPlus, IconShieldExclamation, IconUsers, IconX } from "@tabler/icons-react";
 import SegmentedToggle from '../../../components/SegmentedToggle/SegmentedToggle.component';
 import {
   EmptyState,
@@ -848,12 +848,26 @@ const EmployeesPage: React.FC = () => {
         renderCell: (params) => {
           const employee = params.row as Employee;
           if (employee.isActive === false) {
-            return <StatusBadge size="small" tone="default" label="Inactivo" />;
+            return <StatusBadge size="small" tone="default" variant="outlined" label="Inactivo" />;
           }
           if (employee.scheduledTerminationDate) {
-            return <StatusBadge size="small" tone="warning" label="Egreso programado" />;
+            return (
+              <StatusBadge
+                size="small"
+                tone="warning"
+                icon={<IconClock size={12} />}
+                label="Egreso programado"
+              />
+            );
           }
-          return <StatusBadge size="small" tone="success" label="Activo" />;
+          return (
+            <StatusBadge
+              size="small"
+              tone="success"
+              icon={<IconCheck size={12} />}
+              label="Activo"
+            />
+          );
         },
       },
       {
@@ -873,13 +887,35 @@ const EmployeesPage: React.FC = () => {
         renderCell: (params) => {
           const alert = licenseAlertByEmployee.get((params.row as Employee).id);
           if (alert === 'vencida') {
-            return <StatusBadge size="small" tone="danger" label="Vencida" />;
+            return (
+              <StatusBadge
+                size="small"
+                tone="danger"
+                icon={<IconAlertTriangle size={12} />}
+                label="Vencida"
+              />
+            );
           }
           if (alert === 'por_vencer') {
-            return <StatusBadge size="small" tone="warning" label="Por vencer" />;
+            return (
+              <StatusBadge
+                size="small"
+                tone="warning"
+                icon={<IconAlertTriangle size={12} />}
+                label="Por vencer"
+              />
+            );
           }
           if (alert === 'vigente') {
-            return <StatusBadge size="small" tone="success" label="Vigente" />;
+            return (
+              <StatusBadge
+                size="small"
+                tone="info"
+                variant="outlined"
+                icon={<IconId size={12} />}
+                label="Vigente"
+              />
+            );
           }
           return (
             <Typography
