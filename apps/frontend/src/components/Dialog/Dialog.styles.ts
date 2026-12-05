@@ -62,7 +62,12 @@ export const messageTypographyStyles = (theme: Theme): SxProps<Theme> => ({
   fontSize: "0.9rem",
 });
 
+// Sticky-looking footer: when the content scrolls, the bottom padding of the
+// content scrolls away, so the bar keeps its own top spacing and divider.
 export const customActionsBoxStyles: SxProps<Theme> = {
   px: 3,
+  pt: 2,
   pb: 3,
+  borderTop: "1px solid",
+  borderColor: "divider",
 };
