@@ -9,7 +9,7 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import { IconNotebook, IconReceipt } from "@tabler/icons-react";
+import { IconCheck, IconNotebook, IconReceipt } from "@tabler/icons-react";
 import DialogComponent from "../../../components/Dialog/Dialog.component";
 import { DotsLoader } from "../../../components/Loader";
 import TextfieldComponent from "../../../components/Textfield/Textfield.component";
@@ -181,12 +181,35 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
               formatValue={(value) => `Q${value} · ${formatBoletaPeriod(getPeriodEndISO(Number(value), year))}`}
               onChange={(event) => setBiweekNumber(Number(event.target.value))}
             >
-              {Array.from({ length: 24 }, (_, index) => index + 1).map((value) => (
-                <MenuItem key={value} value={value}>
-                  Q{value} · {formatBoletaPeriod(getPeriodEndISO(value, year))}
-                  {hasSlip(year, value) ? " · ya tiene boleta" : ""}
-                </MenuItem>
-              ))}
+              {Array.from({ length: 24 }, (_, index) => index + 1).map((value) => {
+                const exists = hasSlip(year, value);
+                return (
+                  <MenuItem
+                    key={value}
+                    value={value}
+                    sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5 }}
+                  >
+                    <span>
+                      Q{value} · {formatBoletaPeriod(getPeriodEndISO(value, year))}
+                    </span>
+                    {exists && (
+                      <Box
+                        component="span"
+                        title="Ya tiene boleta"
+                        aria-label="Ya tiene boleta"
+                        sx={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          color: theme.tokens.colors.success,
+                          flexShrink: 0,
+                        }}
+                      >
+                        <IconCheck size={16} stroke={2.25} />
+                      </Box>
+                    )}
+                  </MenuItem>
+                );
+              })}
             </PlaceholderSelect>
           </Grid>
         </Grid>
