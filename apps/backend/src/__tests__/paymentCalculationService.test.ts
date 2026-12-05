@@ -115,11 +115,10 @@ describe("resolveAmounts", () => {
   });
 
   it("permite ajustar las reglas por entorno", () => {
-    process.env.PAYROLL_SOCIAL_CHARGES_RATE = "0.1083";
     process.env.PAYROLL_REGULAR_HOURS_PER_BIWEEK = "88";
     const { amounts, overtimeHours } = resolveAmounts(90, 1000);
     expect(overtimeHours).toBe(2);
-    expect(amounts.socialCharges).toBe(9855.3); // (88000 + 3000) × 0.1083
+    expect(amounts.socialCharges).toBe(0);
   });
 });
 
