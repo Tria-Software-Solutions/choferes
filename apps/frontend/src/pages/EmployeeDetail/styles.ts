@@ -71,20 +71,20 @@ export const metaChipsRowStyles: SxProps<Theme> = {
   mt: 1,
 };
 
-// Small metric pills (hourly rate, vacation balance, hire date).
+// Small metric tags (hourly rate, vacation balance, hire date).
 export const metaChipStyles = (theme: Theme): SxProps<Theme> => ({
   display: "inline-flex",
   alignItems: "center",
   gap: 0.6,
-  px: 1.1,
-  py: 0.4,
-  borderRadius: "999px",
+  px: 0.9,
+  py: 0.35,
+  borderRadius: "6px",
   fontSize: "0.72rem",
   fontWeight: 600,
   letterSpacing: "0.01em",
   color: theme.tokens.colors.textMuted,
-  backgroundColor: theme.tokens.colors.hoverSoft,
-  border: theme.tokens.borders.paper,
+  backgroundColor: theme.tokens.colors.surfaceSunken,
+  border: theme.tokens.borders.hairline,
   whiteSpace: "nowrap",
 });
 

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Box,
   Button,
-  Chip,
   IconButton,
   MenuItem,
   Paper,
@@ -14,6 +13,7 @@ import {
   Typography,
   useTheme,
 } from "@mui/material";
+import { StatusBadge } from "../../../components/Layout";
 import ResponsiveTable from "../../../components/Table/ResponsiveTable/ResponsiveTable.component";
 import { DotsLoader } from "../../../components/Loader";
 import { IconCalendarMonth, IconInbox, IconRefresh } from "@tabler/icons-react";
@@ -329,9 +329,9 @@ const HoursTab: React.FC<HoursTabProps> = ({ employee }) => {
                             {row.totalHours.toFixed(2)} h
                           </Box>
                           {overtime > 0 && (
-                            <Chip
+                            <StatusBadge
                               size="small"
-                              color="warning"
+                              tone="warning"
                               label={`+${overtime.toFixed(2)} h extra`}
                             />
                           )}
