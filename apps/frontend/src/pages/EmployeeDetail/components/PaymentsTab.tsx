@@ -41,6 +41,7 @@ import {
 } from "../../../components/Table/EditableTable/helpers";
 import GeneratePaymentDialog from "./GeneratePaymentDialog";
 import PaymentBoletaDialog, { PAYMENT_STATUS } from "./PaymentBoletaDialog";
+import SendPaymentDialog from "./SendPaymentDialog";
 import { StatusBadge } from "../../../components/Layout";
 import { formatBoletaPeriod, formatColones, getPeriodEndISO } from "../../../utils/boletaFormat";
 import { submitButton } from "../../Forms/sharedStyles";
@@ -430,25 +431,14 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
         payment={boletaPayment}
       />
 
-      <DialogComponent
+      <SendPaymentDialog
         open={Boolean(sendTarget)}
-        onClose={() => (busyId === null ? setSendTarget(null) : undefined)}
-        onConfirm={() => void handleSend()}
-        title={sendTarget?.status === "sent" ? "Reenviar boleta" : "Enviar boleta"}
-        message={
-          sendTarget
-            ? `${
-                sendTarget.status === "sent"
-                  ? "Esta boleta ya fue enviada. ¿Reenviarla"
-                  : "¿Enviar la boleta"
-              } de la quincena ${sendTarget.biweekNumber} de ${sendTarget.year} (${formatColones(
-                sendTarget.totalPayable,
-              )}) a ${employee.email ?? "—"} con el PDF adjunto?`
-            : ""
-        }
-        type="warning"
-        confirmText={sendTarget?.status === "sent" ? "Reenviar" : "Enviar"}
+        payment={sendTarget}
+        employeeName={`${employee.firstName} ${employee.lastName}`.trim()}
+        employeeEmail={employee.email ?? null}
         loading={busyId !== null && busyId === sendTarget?.id}
+        onClose={() => setSendTarget(null)}
+        onConfirm={() => void handleSend()}
       />
 
       <DialogComponent

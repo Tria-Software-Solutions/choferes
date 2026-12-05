@@ -39,12 +39,12 @@ import { PERMISSION_CODES } from "../../../constants/permissions.constants";
 import DialogComponent from "../../../components/Dialog/Dialog.component";
 import { DotsLoader } from "../../../components/Loader";
 import BoletaDocument from "../../../components/Boleta/BoletaDocument.component";
+import SendPaymentDialog from "./SendPaymentDialog";
 import { StatusBadge } from "../../../components/Layout";
 import type { StatTone } from "../../../components/Layout/StatCard.component";
 import {
   buildPaymentSlipBase64,
   downloadPaymentSlip,
-  formatMoney,
   getBiweeklyPeriodLabel,
 } from "../../../utils/paymentSlipPdf";
 import { formatColones, getPeriodEndISO } from "../../../utils/boletaFormat";
@@ -488,8 +488,6 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
     </Box>
   );
 
-  const alreadySent = Boolean(current?.status === "sent" || current?.emailSentAt);
-
   return (
     <>
       <DialogComponent
@@ -806,19 +804,14 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
         )}
       </DialogComponent>
 
-      <DialogComponent
+      <SendPaymentDialog
         open={confirmSend}
-        onClose={busy === "send" ? () => undefined : () => setConfirmSend(false)}
-        onConfirm={() => void handleSend()}
-        title={alreadySent ? "Reenviar boleta" : "Enviar boleta"}
-        message={
-          current
-            ? `${alreadySent ? "Esta boleta ya fue enviada. ¿Reenviarla" : "¿Enviar la boleta"} de la quincena ${current.biweekNumber} de ${current.year} (${formatMoney(Number(current.totalPayable) || 0)}) a ${employeeEmail ?? "—"} con el PDF adjunto?`
-            : ""
-        }
-        type="warning"
-        confirmText={alreadySent ? "Reenviar" : "Enviar"}
+        payment={current}
+        employeeName={employeeName}
+        employeeEmail={employeeEmail}
         loading={busy === "send"}
+        onClose={() => setConfirmSend(false)}
+        onConfirm={() => void handleSend()}
       />
     </>
   );
