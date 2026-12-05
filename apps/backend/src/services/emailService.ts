@@ -140,7 +140,7 @@ export const buildPaymentSlipHtml = (input: PaymentSlipEmailInput): string => {
               </table>
 
               <div style="text-align:right;font-family:${FONT};font-size:12px;color:#242424;margin-top:6px;">
-                *Moneda: Colón CR${input.socialCharges > 0 ? "<br />\n                *CCSS: aplicados automáticamente" : ""}
+                *Moneda: Colón CR${input.socialCharges <= 0 ? "<br />\n                *CCSS: aplicados automáticamente" : ""}
               </div>
 
               <div class="slip-footer" style="margin-top:44px;padding-top:10px;border-top:1px solid #e4e4e7;text-align:center;font-family:Calibri,${FONT};font-size:11px;color:#242424;line-height:1.5;">

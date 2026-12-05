@@ -48,17 +48,21 @@ export const getBiweeklyPeriodLabel = (biweekNumber: number, year: number): stri
 };
 
 export const getPaymentFileName = (payment: Payment): string => {
-  const name = (payment.employee
+  const shortName = (payment.employee
     ? `${payment.employee.firstName} ${payment.employee.lastName}`
     : "empleado"
   )
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .join(" ")
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/\s+/g, "-")
     .replace(/[^\w-]/g, "");
   const period = getPeriodEndISO(payment.biweekNumber, payment.year);
-  return `comprobante-de-pago-${period}-${name}.pdf`;
+  return `boleta-${period}-${shortName || "empleado"}.pdf`;
 };
 
 // Word template geometry (points): letter page, 1701 twips side margins.
@@ -152,8 +156,8 @@ export async function buildPaymentSlipPdf(payment: Payment) {
 
   doc.setFont("helvetica", "normal");
   const notes = hasCcss(payment)
-    ? [BOLETA_CURRENCY_NOTE, BOLETA_CCSS_NOTE]
-    : [BOLETA_CURRENCY_NOTE];
+    ? [BOLETA_CURRENCY_NOTE]
+    : [BOLETA_CURRENCY_NOTE, BOLETA_CCSS_NOTE];
   notes.forEach((note, index) => {
     doc.text(note, left + labelWidth + valueWidth, y + 12 + index * 12, { align: "right" });
   });
