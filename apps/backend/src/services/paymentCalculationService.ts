@@ -31,7 +31,7 @@ const envNumber = (name: string, fallback: number): number => {
 export const getPayrollRules = () => ({
   regularHoursPerBiweek: envNumber("PAYROLL_REGULAR_HOURS_PER_BIWEEK", 96),
   overtimeMultiplier: envNumber("PAYROLL_OVERTIME_MULTIPLIER", 1.5),
-  socialChargesRate: envNumber("PAYROLL_SOCIAL_CHARGES_RATE", 0),
+  socialChargesRate: 0,
 });
 
 export const AMOUNT_FIELDS = [

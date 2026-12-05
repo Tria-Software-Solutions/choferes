@@ -146,12 +146,7 @@ const resolvePreview = (
     overtimePay,
     mileage: pick("mileage", 0),
     others: pick("others", 0),
-    socialCharges: pick(
-      "socialCharges",
-      payment.socialChargesRate
-        ? round2((regularSalary + overtimePay) * payment.socialChargesRate)
-        : 0,
-    ),
+    socialCharges: 0,
     deductions: pick("deductions", 0),
   };
 };
@@ -629,8 +624,8 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
                 </Box>
                 {extraDraft.length === 0 ? (
                   <Typography variant="caption" sx={{ color: colors.textMuted }}>
-                    Agrega conceptos con su texto, si suma o resta al total, y la cantidad. Aparecen
-                    en la boleta, el PDF y el correo.
+                    Agrega conceptos adicionales indicando si corresponden a un ingreso o una
+                    deducción. Aparecen en la boleta, el PDF y el correo.
                   </Typography>
                 ) : (
                   extraDraft.map((row, index) => {
@@ -657,15 +652,15 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
                         <TextField
                           select
                           size="small"
-                          label="Tipo"
+                          label="Movimiento"
                           value={row.kind}
                           onChange={(event) =>
                             updateExtra(index, { kind: event.target.value as ExtraRowKind })
                           }
-                          sx={{ minWidth: 120, flex: { xs: "1 1 110px", sm: "0 0 124px" } }}
+                          sx={{ minWidth: 140, flex: { xs: "1 1 130px", sm: "0 0 144px" } }}
                         >
-                          <MenuItem value="earning">Suma (+)</MenuItem>
-                          <MenuItem value="deduction">Resta (−)</MenuItem>
+                          <MenuItem value="earning">Ingreso (+)</MenuItem>
+                          <MenuItem value="deduction">Deducción (−)</MenuItem>
                         </TextField>
                         <TextField
                           size="small"
