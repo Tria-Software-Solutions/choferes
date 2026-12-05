@@ -39,6 +39,7 @@ import {
   loginPasswordIconButtonStyles,
 } from './styles';
 import { DotsLoader } from '../../../components/Loader';
+import { API_URL } from '../../../services/api';
 
 const Login: React.FC = () => {
   const location = useLocation();
@@ -61,7 +62,11 @@ const Login: React.FC = () => {
   const [forgotSubmitting, setForgotSubmitting] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
 
-  useEffect(() => { setMounted(true); }, []);
+  useEffect(() => {
+    setMounted(true);
+    // Despierta el backend en Render mientras el usuario escribe sus credenciales.
+    void fetch(`${API_URL}/ping`, { mode: 'cors', keepalive: true }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     const saved = localStorage.getItem('rememberedUser');
