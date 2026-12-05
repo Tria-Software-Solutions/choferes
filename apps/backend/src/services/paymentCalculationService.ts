@@ -23,15 +23,15 @@ const envNumber = (name: string, fallback: number): number => {
 
 /**
  * Payroll rules. Defaults follow Costa Rica: 48 h/week ordinary time (96 h per
- * quincena, the same threshold the hours board uses for "horas extra"),
- * overtime paid at time-and-a-half (Código de Trabajo art. 139) and the CCSS
- * worker contribution of 10.83 % (SEM 5.50 + IVM 4.33 + Banco Popular 1.00).
- * Each can be tuned per deployment through the environment.
+ * quincena, the same threshold the hours board uses for "horas extra") and
+ * overtime paid at time-and-a-half (Código de Trabajo art. 139). Social charges
+ * are not deducted automatically (0 by default), though each rule can be tuned
+ * per deployment through the environment.
  */
 export const getPayrollRules = () => ({
   regularHoursPerBiweek: envNumber("PAYROLL_REGULAR_HOURS_PER_BIWEEK", 96),
   overtimeMultiplier: envNumber("PAYROLL_OVERTIME_MULTIPLIER", 1.5),
-  socialChargesRate: envNumber("PAYROLL_SOCIAL_CHARGES_RATE", 0.1083),
+  socialChargesRate: envNumber("PAYROLL_SOCIAL_CHARGES_RATE", 0),
 });
 
 export const AMOUNT_FIELDS = [
