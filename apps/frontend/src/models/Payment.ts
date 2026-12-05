@@ -108,8 +108,11 @@ export const PAYMENT_CONCEPTS: ReadonlyArray<{
  */
 export const TEMPLATE_CONCEPTS = PAYMENT_CONCEPTS.filter(({ field }) => field !== "socialCharges");
 
-/** Footnote printed under the concept table. */
-export const BOLETA_FOOTNOTE = "*CCSS: aplicados automáticamente";
+/** Footnotes printed under the concept table, one per row, in this order. */
+export const BOLETA_FOOTNOTES: readonly string[] = [
+  "*Moneda: Colón CR",
+  "*CCSS: aplicados automáticamente",
+];
 
 /** Result of POST /payments/generate. */
 export interface PaymentGenerationResult {

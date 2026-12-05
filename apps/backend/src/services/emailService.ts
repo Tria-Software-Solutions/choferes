@@ -151,6 +151,7 @@ export const buildPaymentSlipHtml = (input: PaymentSlipEmailInput): string => {
               </table>
 
               <div style="text-align:right;font-family:${FONT};font-size:12px;color:#242424;margin-top:6px;">
+                *Moneda: Colón CR<br />
                 *CCSS: aplicados automáticamente
               </div>
 
