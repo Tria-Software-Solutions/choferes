@@ -601,22 +601,21 @@ const EmployeesPage: React.FC = () => {
                   employee={{ id: rowId, firstName, lastName, avatar: rowData.avatar }}
                   size={32}
                 />
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    right: 0,
-                    bottom: 0,
-                    width: 11,
-                    height: 11,
-                    borderRadius: '50%',
-                    border: `2px solid ${theme.palette.background.paper}`,
-                    backgroundColor:
-                      rowData.isActive === false
-                        ? theme.palette.text.disabled
-                        : theme.palette.success.main,
-                    zIndex: 1,
-                  }}
-                />
+                {rowData.isActive !== false && (
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      right: 0,
+                      bottom: 0,
+                      width: 11,
+                      height: 11,
+                      borderRadius: '50%',
+                      border: `2px solid ${theme.palette.background.paper}`,
+                      backgroundColor: theme.palette.success.main,
+                      zIndex: 1,
+                    }}
+                  />
+                )}
               </Box>
               {/* Detail affordance lives in the first column: the whole name
                   behaves as a modern row-link (hover pill + chevron). */}
