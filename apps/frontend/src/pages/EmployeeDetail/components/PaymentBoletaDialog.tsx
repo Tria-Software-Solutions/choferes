@@ -45,6 +45,10 @@ import {
   getBiweeklyPeriodLabel,
 } from "../../../utils/paymentSlipPdf";
 import { getPeriodEndISO } from "../../../utils/boletaFormat";
+import {
+  formatAmountNumber,
+  handleAmountInput,
+} from "../../../utils/amountInput";
 
 interface PaymentBoletaDialogProps {
   open: boolean;
@@ -97,6 +101,7 @@ const parseAmount = (raw: string): number | null => {
 const parseSignedAmount = (raw: string): number | null => {
   const trimmed = raw.trim();
   const negative = trimmed.startsWith("-");
+  if (negative && trimmed.length === 1) return null;
   const value = parseAmount(negative ? trimmed.slice(1) : trimmed);
   return value === null ? null : negative ? -value : value;
 };
@@ -217,14 +222,14 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
     const amounts = amountsOf(current);
     setDraft(
       Object.fromEntries(
-        PAYMENT_CONCEPTS.map(({ field }) => [field, amounts[field].toFixed(2)]),
+        PAYMENT_CONCEPTS.map(({ field }) => [field, formatAmountNumber(amounts[field])]),
       ) as Record<PaymentAmountField, string>,
     );
     setManual(new Set(current.manualFields ?? []));
     setExtraDraft(
       (current.extraItems ?? []).map((item) => ({
         label: item.label,
-        amount: Number(item.amount).toFixed(2),
+        amount: formatAmountNumber(Number(item.amount)),
       })),
     );
     setNotesDraft(current.notes ?? "");
@@ -315,7 +320,7 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
   // Editable value cell inside the paper (fixed paper colors on purpose).
   const renderAmountEditor = (field: PaymentAmountField) => {
     const isManual = manual.has(field);
-    const value = isManual ? draft[field] : (previewAmounts?.[field] ?? 0).toFixed(2);
+    const value = isManual ? draft[field] : formatAmountNumber(previewAmounts?.[field] ?? 0);
     const invalid = isManual && parseAmount(draft[field]) === null;
     return (
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
@@ -344,8 +349,9 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
             inputMode="decimal"
             aria-label={FIELD_LABEL[field]}
             value={value}
+            onFocus={(event: React.FocusEvent<HTMLInputElement>) => event.target.select()}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-              setFieldValue(field, event.target.value)
+              handleAmountInput(event, false, (formatted) => setFieldValue(field, formatted))
             }
             sx={{
               flex: 1,
@@ -582,8 +588,16 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
                           label="Cantidad (¢)"
                           value={row.amount}
                           error={rowInvalid && parseSignedAmount(row.amount) === null}
-                          onChange={(event) => updateExtra(index, { amount: event.target.value })}
-                          inputProps={{ inputMode: "decimal" }}
+                          onChange={(event) =>
+                            handleAmountInput(event, true, (formatted) =>
+                              updateExtra(index, { amount: formatted }),
+                            )
+                          }
+                          inputProps={{
+                            inputMode: "decimal",
+                            onFocus: (event: React.FocusEvent<HTMLInputElement>) =>
+                              event.target.select(),
+                          }}
                           placeholder="0,00"
                           sx={{ flex: 1 }}
                         />

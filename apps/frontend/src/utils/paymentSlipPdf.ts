@@ -3,7 +3,7 @@
 // thick rule, centered title, "PERIODO", the concept table with grey
 // borders, the currency note and the legal footer. The same PDF is downloaded
 // and attached to the email, so what the user checks is what is sent.
-import { Payment, PAYMENT_CONCEPTS } from "../models/Payment";
+import { BOLETA_FOOTNOTE, Payment, TEMPLATE_CONCEPTS } from "../models/Payment";
 import { loadJSPDF } from "./export";
 import { formatBoletaPeriod, formatColones, getPeriodEndISO } from "./boletaFormat";
 import { BRAND_INK, drawBrandFooter, drawBrandHeader, loadBrandAssets } from "./pdfBranding";
@@ -67,7 +67,7 @@ export const boletaRows = (payment: Payment): Array<{ label: string; value: stri
     : `Empleado #${payment.employeeId}`;
   return [
     { label: "Nombre", value: employeeName },
-    ...PAYMENT_CONCEPTS.map(({ field, label }) => ({
+    ...TEMPLATE_CONCEPTS.map(({ field, label }) => ({
       label,
       value: formatColones(Number(payment[field] ?? 0)),
     })),
@@ -141,7 +141,7 @@ export async function buildPaymentSlipPdf(payment: Payment) {
   });
 
   doc.setFont("helvetica", "normal");
-  doc.text("*Moneda: Colón CR", left + labelWidth + valueWidth, y + 12, { align: "right" });
+  doc.text(BOLETA_FOOTNOTE, left + labelWidth + valueWidth, y + 12, { align: "right" });
 
   // ── Footer: legal line with the website link ──────────────────────────────
   const footerY = pageHeight - 40;

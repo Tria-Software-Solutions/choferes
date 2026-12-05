@@ -101,6 +101,16 @@ export const PAYMENT_CONCEPTS: ReadonlyArray<{
   { field: "deductions", label: "Rebajos", kind: "deduction" },
 ];
 
+/**
+ * Concepts printed on the template (screen, PDF and email). Social charges are
+ * still deducted from the total, but they are not shown as a row: the template
+ * states "*CCSS: aplicados automáticamente" instead.
+ */
+export const TEMPLATE_CONCEPTS = PAYMENT_CONCEPTS.filter(({ field }) => field !== "socialCharges");
+
+/** Footnote printed under the concept table. */
+export const BOLETA_FOOTNOTE = "*CCSS: aplicados automáticamente";
+
 /** Result of POST /payments/generate. */
 export interface PaymentGenerationResult {
   year: number;
