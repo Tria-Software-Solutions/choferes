@@ -658,6 +658,7 @@ const EmployeesPage: React.FC = () => {
                     display: 'flex',
                     alignItems: 'center',
                     flexShrink: 0,
+                    ml: 'auto',
                     color: theme.palette.text.disabled,
                     opacity: 0,
                     transform: 'translateX(-4px)',
