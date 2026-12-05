@@ -146,15 +146,17 @@ export const resolveAmounts = (
     overtimePay,
     mileage: pick("mileage", 0),
     others: pick("others", 0),
-    socialCharges: pick(
-      "socialCharges",
-      applySocialCharges ? (regularSalary + overtimePay) * rules.socialChargesRate : 0,
-    ),
+    socialCharges: applySocialCharges
+      ? pick("socialCharges", (regularSalary + overtimePay) * rules.socialChargesRate)
+      : 0,
     deductions: pick("deductions", 0),
   };
 
   const manualFields = AMOUNT_FIELDS.filter(
-    (field) => overrides[field] !== undefined && overrides[field] !== null,
+    (field) =>
+      (field !== "socialCharges" || applySocialCharges) &&
+      overrides[field] !== undefined &&
+      overrides[field] !== null,
   );
 
   return {
