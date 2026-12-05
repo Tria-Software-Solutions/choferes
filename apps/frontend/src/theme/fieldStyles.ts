@@ -85,9 +85,15 @@ export const inputRootStyles = (colors: FieldPalette) => ({
   color: colors.text,
   transition: "background-color 0.15s ease, box-shadow 0.15s ease",
   "& fieldset": {
+    top: 0,
     border: `1px solid ${colors.border}`,
     borderRadius: FIELD_BORDER_RADIUS,
     transition: "border-color 0.15s ease",
+  },
+  // Labels sit statically above the control, so the notched-outline legend
+  // must stay hidden; otherwise it carves a gap in the top border.
+  "& fieldset legend": {
+    display: "none",
   },
   "&:hover": {
     backgroundColor: colors.fillHover,
