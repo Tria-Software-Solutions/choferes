@@ -168,7 +168,7 @@ export const BoletaDocument: React.FC<BoletaDocumentProps> = ({
 
     <Box sx={{ textAlign: "right", fontSize: "0.75rem", mt: 0.5 }}>
       <Box>{BOLETA_CURRENCY_NOTE}</Box>
-      {amounts.socialCharges > 0 && <Box>{BOLETA_CCSS_NOTE}</Box>}
+      {amounts.socialCharges <= 0 && <Box>{BOLETA_CCSS_NOTE}</Box>}
     </Box>
 
     <Box

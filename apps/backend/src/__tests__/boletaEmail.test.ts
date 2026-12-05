@@ -60,13 +60,13 @@ describe("buildPaymentSlipHtml", () => {
     expect(html).toContain("Cargas Sociales");
     expect(html).toContain("¢43.938,47");
     expect(html).toContain("*Moneda: Colón CR");
-    expect(html).toContain("*CCSS: aplicados automáticamente");
-    expect(html.indexOf("*Moneda: Colón CR")).toBeLessThan(
-      html.indexOf("*CCSS: aplicados automáticamente"),
-    );
+    expect(html).not.toContain("*CCSS: aplicados automáticamente");
     const withoutCcss = buildPaymentSlipHtml({ ...input, socialCharges: 0 });
     expect(withoutCcss).not.toContain("Cargas Sociales");
-    expect(withoutCcss).not.toContain("*CCSS: aplicados automáticamente");
+    expect(withoutCcss).toContain("*CCSS: aplicados automáticamente");
+    expect(withoutCcss.indexOf("*Moneda: Colón CR")).toBeLessThan(
+      withoutCcss.indexOf("*CCSS: aplicados automáticamente"),
+    );
     expect(html).toContain("max-width:100%");
     expect(html).toContain("@media only screen");
     expect(html).toContain("Cédula Jurídica 3-101-559864");
