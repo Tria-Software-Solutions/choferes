@@ -203,11 +203,47 @@ const GeneratePaymentDialog: React.FC<GeneratePaymentDialogProps> = ({
           </Box>
         ) : breakdown ? (
           <>
-            <Typography variant="body2" sx={{ color: "text.secondary" }}>
-              {breakdown.hoursWorked} h registradas
-              {breakdown.overtimeHours > 0 && ` (${breakdown.overtimeHours} h extra a ×${breakdown.overtimeMultiplier})`}
-              {breakdown.hourlyRate != null && ` · ${formatMoney(breakdown.hourlyRate, "CRC")}/h`}
-            </Typography>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, auto)" },
+                justifyContent: { sm: "space-between" },
+                gap: 1.5,
+                px: 1.75,
+                py: 1.1,
+                borderRadius: "10px",
+                border: "1px solid",
+                borderColor: "divider",
+                backgroundColor: theme.tokens.colors.surfaceSunken,
+              }}
+            >
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 0.2 }}>
+                <Typography variant="caption" sx={{ fontSize: "0.6875rem", color: "text.secondary" }}>
+                  Horas registradas
+                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 600, fontSize: "0.8125rem" }}>
+                  {breakdown.hoursWorked} h
+                  {breakdown.overtimeHours > 0 &&
+                    ` (${breakdown.overtimeHours} h extra a ×${breakdown.overtimeMultiplier})`}
+                </Typography>
+              </Box>
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 0.2 }}>
+                <Typography variant="caption" sx={{ fontSize: "0.6875rem", color: "text.secondary" }}>
+                  Tarifa por hora
+                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 600, fontSize: "0.8125rem" }}>
+                  {breakdown.hourlyRate != null ? `${formatMoney(breakdown.hourlyRate, "CRC")}/h` : "—"}
+                </Typography>
+              </Box>
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 0.2 }}>
+                <Typography variant="caption" sx={{ fontSize: "0.6875rem", color: "text.secondary" }}>
+                  Periodo
+                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 600, fontSize: "0.8125rem" }}>
+                  {formatBoletaPeriod(getPeriodEndISO(biweekNumber, year))}
+                </Typography>
+              </Box>
+            </Box>
             {breakdown.hourlyRate == null && (
               <Alert severity="warning">
                 El empleado no tiene tarifa por hora: el salario queda en ¢0,00 hasta que la registres

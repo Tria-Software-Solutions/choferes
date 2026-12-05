@@ -493,33 +493,102 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
           </Box>
         ) : (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 0.5 }}>
-            {/* Slip facts: status, origin, the hours the amounts come from */}
+            {/* Slip summary: structured key-value metadata */}
             <Box
               sx={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                gap: 1,
-                p: 1.25,
                 borderRadius: "10px",
                 border: borders.hairline,
                 backgroundColor: colors.surfaceSunken,
+                overflow: "hidden",
               }}
             >
-              {status && <StatusBadge label={status.label} tone={status.tone} size="small" />}
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(4, auto)" },
+                  alignItems: "center",
+                  justifyContent: { sm: "space-between" },
+                  gap: { xs: 1.5, sm: 2.5 },
+                  px: 1.75,
+                  py: 1.25,
+                }}
+              >
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 0.4 }}>
+                  <Typography
+                    variant="caption"
+                    sx={{ fontSize: "0.6875rem", color: colors.textMuted, fontWeight: 500 }}
+                  >
+                    Estado
+                  </Typography>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexWrap: "wrap" }}>
+                    {status && <StatusBadge label={status.label} tone={status.tone} size="small" />}
+                    {current.status === "pending" && current.emailSentAt && (
+                      <Typography variant="caption" sx={{ color: colors.info, fontWeight: 500 }}>
+                        Cambios sin reenviar
+                      </Typography>
+                    )}
+                  </Box>
+                </Box>
+
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}>
+                  <Typography
+                    variant="caption"
+                    sx={{ fontSize: "0.6875rem", color: colors.textMuted, fontWeight: 500 }}
+                  >
+                    Periodo
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600, fontSize: "0.8125rem" }}>
+                    {getBiweeklyPeriodLabel(current.biweekNumber, current.year)}
+                  </Typography>
+                </Box>
+
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}>
+                  <Typography
+                    variant="caption"
+                    sx={{ fontSize: "0.6875rem", color: colors.textMuted, fontWeight: 500 }}
+                  >
+                    Horas registradas
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600, fontSize: "0.8125rem" }}>
+                    {current.hoursWorked != null ? `${current.hoursWorked} h` : "—"}
+                    {current.overtimeHours ? ` (${current.overtimeHours} h extra)` : ""}
+                  </Typography>
+                </Box>
+
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}>
+                  <Typography
+                    variant="caption"
+                    sx={{ fontSize: "0.6875rem", color: colors.textMuted, fontWeight: 500 }}
+                  >
+                    Tarifa por hora
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600, fontSize: "0.8125rem" }}>
+                    {rate != null ? `${formatMoney(rate, "CRC")}/h` : "—"}
+                  </Typography>
+                </Box>
+              </Box>
+
               {manualList.length > 0 && (
-                <StatusBadge
-                  label={`Editado a mano: ${manualList.join(", ")}`}
-                  tone="info"
-                  size="small"
-                />
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 0.75,
+                    px: 1.75,
+                    py: 0.85,
+                    borderTop: borders.hairline,
+                    color: colors.textMuted,
+                  }}
+                >
+                  <IconPencil size={13} style={{ flexShrink: 0 }} />
+                  <Typography variant="caption" sx={{ color: colors.textMuted, lineHeight: 1.4 }}>
+                    Ajustado manualmente:{" "}
+                    <Box component="span" sx={{ color: colors.text, fontWeight: 500 }}>
+                      {manualList.join(", ")}
+                    </Box>
+                  </Typography>
+                </Box>
               )}
-              <Typography variant="caption" sx={{ color: colors.textMuted, ml: { sm: "auto" } }}>
-                {getBiweeklyPeriodLabel(current.biweekNumber, current.year)}
-                {current.hoursWorked != null && ` · ${current.hoursWorked} h`}
-                {current.overtimeHours ? ` (${current.overtimeHours} h extra)` : ""}
-                {rate != null && ` · ${formatMoney(rate, "CRC")}/h`}
-              </Typography>
             </Box>
 
             {editing && (
@@ -654,7 +723,7 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
               <Typography variant="caption" sx={{ color: colors.textMuted }}>
                 {employeeEmail
                   ? current.emailSentAt
-                    ? `Enviada a ${employeeEmail} el ${new Date(current.emailSentAt).toLocaleString("es-CR")}.`
+                    ? `Enviada a ${employeeEmail} el ${new Date(current.emailSentAt).toLocaleString("es-CR")}`
                     : `Se enviará a ${employeeEmail} con el PDF adjunto.`
                   : "El empleado no tiene correo registrado: agrégalo en su expediente para poder enviarla."}
                 {current.status === "pending" &&
