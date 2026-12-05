@@ -6,8 +6,8 @@
 import {
   BOLETA_CCSS_NOTE,
   BOLETA_CURRENCY_NOTE,
+  PAYMENT_CONCEPTS,
   Payment,
-  TEMPLATE_CONCEPTS,
 } from "../models/Payment";
 import { loadJSPDF } from "./export";
 import { formatBoletaPeriod, formatColones, getPeriodEndISO } from "./boletaFormat";
@@ -72,7 +72,9 @@ export const boletaRows = (payment: Payment): Array<{ label: string; value: stri
     : `Empleado #${payment.employeeId}`;
   return [
     { label: "Nombre", value: employeeName },
-    ...TEMPLATE_CONCEPTS.map(({ field, label }) => ({
+    ...PAYMENT_CONCEPTS.filter(
+      ({ field }) => field !== "socialCharges" || Number(payment.socialCharges) > 0,
+    ).map(({ field, label }) => ({
       label,
       value: formatColones(Number(payment[field] ?? 0)),
     })),
