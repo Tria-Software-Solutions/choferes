@@ -78,6 +78,46 @@ export const saveButtonStyles = (theme: Theme) => ({
   },
 });
 
+export const rowActionButtonSx = {
+  width: 28,
+  height: 28,
+  borderRadius: "7px",
+};
+
+/** Compact segmented pill container for row action buttons in tables. */
+export const RowActions: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  return (
+    <Box
+      onClick={(event) => event.stopPropagation()}
+      sx={(theme) => ({
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "flex-end",
+        gap: 0.25,
+        p: 0.35,
+        borderRadius: "10px",
+        backgroundColor: theme.tokens.colors.surfaceSunken,
+        border: theme.tokens.borders.hairline,
+      })}
+    >
+      {children}
+    </Box>
+  );
+};
+
+/** Subtle vertical hairline separating non-destructive actions from Delete. */
+export const RowActionDivider: React.FC = () => (
+  <Box
+    aria-hidden
+    sx={(theme) => ({
+      width: "1px",
+      height: 16,
+      mx: 0.25,
+      backgroundColor: theme.tokens.colors.borderHairline,
+    })}
+  />
+);
+
 function EditingActions({
   rowId,
   isSaveDisabled,
@@ -213,42 +253,47 @@ function ViewingActions<T extends object>({
   const handleDelete = useCallback(() => handleOpenDeleteDialog?.(rowId), [handleOpenDeleteDialog, rowId]);
   const handlePassword = useCallback(() => onOpenPasswordModal?.(rowId), [onOpenPasswordModal, rowId]);
 
+  const hasPrimary = Boolean(showEditButton || showPasswordButton);
+
   return (
-    <Box sx={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 0.25 }}>
-      {showPasswordButton && (
-        <PremiumTooltip title={TABLE.CHANGE_PASSWORD}>
-          <span>
-            <Box>
-              <IconButton onClick={handlePassword} sx={neutralButtonStyles(theme)}>
-                <IconLock size={15} stroke={1.75} />
-              </IconButton>
-            </Box>
-          </span>
-        </PremiumTooltip>
-      )}
+    <RowActions>
       {showEditButton && (
         <PremiumTooltip title={TABLE.EDIT}>
           <span>
             <Box>
-              <IconButton onClick={handleEdit} sx={editButtonStyles(theme)}>
+              <IconButton onClick={handleEdit} sx={[editButtonStyles(theme), rowActionButtonSx]}>
                 <IconPencil size={15} stroke={1.75} />
               </IconButton>
             </Box>
           </span>
         </PremiumTooltip>
       )}
-      {showDeleteButton && (
-        <PremiumTooltip title={TABLE.DELETE}>
+      {showPasswordButton && (
+        <PremiumTooltip title={TABLE.CHANGE_PASSWORD}>
           <span>
             <Box>
-              <IconButton onClick={handleDelete} sx={deleteButtonStyles(theme)}>
-                <IconTrash size={15} stroke={1.75} />
+              <IconButton onClick={handlePassword} sx={[neutralButtonStyles(theme), rowActionButtonSx]}>
+                <IconLock size={15} stroke={1.75} />
               </IconButton>
             </Box>
           </span>
         </PremiumTooltip>
       )}
-    </Box>
+      {showDeleteButton && (
+        <>
+          {hasPrimary && <RowActionDivider />}
+          <PremiumTooltip title={TABLE.DELETE}>
+            <span>
+              <Box>
+                <IconButton onClick={handleDelete} sx={[deleteButtonStyles(theme), rowActionButtonSx]}>
+                  <IconTrash size={15} stroke={1.75} />
+                </IconButton>
+              </Box>
+            </span>
+          </PremiumTooltip>
+        </>
+      )}
+    </RowActions>
   );
 }
 

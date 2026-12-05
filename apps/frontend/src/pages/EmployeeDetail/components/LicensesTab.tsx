@@ -38,7 +38,11 @@ import TextfieldComponent from "../../../components/Textfield/Textfield.componen
 import {
   deleteButtonStyles,
   editButtonStyles,
+  RowActionDivider,
+  rowActionButtonSx,
+  RowActions,
 } from "../../../components/Table/EditableTable/helpers";
+import PremiumTooltip from "../../../components/PremiumTooltip/PremiumTooltip.component";
 import LicenseFormDialog from "./LicenseFormDialog";
 import SectionHeader from "./SectionHeader";
 import { submitButton } from "../../Forms/sharedStyles";
@@ -369,9 +373,7 @@ const LicensesTab: React.FC<LicensesTabProps> = ({ employee }) => {
                   <TableCell sx={tableHeaderCellStyles}>Expedición</TableCell>
                   <TableCell sx={tableHeaderCellStyles}>Vencimiento</TableCell>
                   <TableCell sx={tableHeaderCellStyles}>Estado</TableCell>
-                  <TableCell sx={tableHeaderCellStyles} align="right">
-                    Acciones
-                  </TableCell>
+                  <TableCell sx={[tableHeaderCellStyles, { width: 0 }]} align="right" />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -424,47 +426,57 @@ const LicensesTab: React.FC<LicensesTabProps> = ({ employee }) => {
                         </Box>
                       </TableCell>
                       <TableCell sx={tableCellStyles} align="right">
-                        <Box
-                          sx={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "flex-end",
-                            gap: 0.5,
-                          }}
-                        >
-                          {canEdit ? (
-                            <IconButton
-                              size="small"
-                              title="Editar"
-                              disabled={isBusy}
-                              onClick={() => handleOpenForm(license)}
-                              sx={editButtonStyles(theme)}
-                            >
-                              <IconPencil size={15} />
-                            </IconButton>
-                          ) : canRequest ? (
-                            <IconButton
-                              size="small"
-                              title="Solicitar cambio"
-                              disabled={isBusy}
-                              onClick={() => handleOpenForm(license)}
-                              sx={editButtonStyles(theme)}
-                            >
-                              <IconPencil size={15} />
-                            </IconButton>
-                          ) : null}
-                          {canDelete && (
-                            <IconButton
-                              size="small"
-                              title="Eliminar"
-                              disabled={isBusy}
-                              onClick={() => setDeleteTarget(license)}
-                              sx={deleteButtonStyles(theme)}
-                            >
-                              <IconTrash size={15} />
-                            </IconButton>
-                          )}
-                        </Box>
+                        {(canEdit || canRequest || canDelete) && (
+                          <RowActions>
+                            {canEdit ? (
+                              <PremiumTooltip title="Editar">
+                                <span>
+                                  <IconButton
+                                    size="small"
+                                    aria-label="Editar"
+                                    disabled={isBusy}
+                                    onClick={() => handleOpenForm(license)}
+                                    sx={[editButtonStyles(theme), rowActionButtonSx]}
+                                  >
+                                    <IconPencil size={15} />
+                                  </IconButton>
+                                </span>
+                              </PremiumTooltip>
+                            ) : canRequest ? (
+                              <PremiumTooltip title="Solicitar cambio">
+                                <span>
+                                  <IconButton
+                                    size="small"
+                                    aria-label="Solicitar cambio"
+                                    disabled={isBusy}
+                                    onClick={() => handleOpenForm(license)}
+                                    sx={[editButtonStyles(theme), rowActionButtonSx]}
+                                  >
+                                    <IconPencil size={15} />
+                                  </IconButton>
+                                </span>
+                              </PremiumTooltip>
+                            ) : null}
+                            {canDelete && (
+                              <>
+                                {(canEdit || canRequest) && <RowActionDivider />}
+                                <PremiumTooltip title="Eliminar">
+                                  <span>
+                                    <IconButton
+                                      size="small"
+                                      aria-label="Eliminar"
+                                      disabled={isBusy}
+                                      onClick={() => setDeleteTarget(license)}
+                                      sx={[deleteButtonStyles(theme), rowActionButtonSx]}
+                                    >
+                                      <IconTrash size={15} />
+                                    </IconButton>
+                                  </span>
+                                </PremiumTooltip>
+                              </>
+                            )}
+                          </RowActions>
+                        )}
                       </TableCell>
                     </TableRow>
                   );

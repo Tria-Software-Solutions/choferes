@@ -4,6 +4,7 @@ import {
   Box,
   Button,
   Chip,
+  IconButton,
   Paper,
   TableBody,
   TableCell,
@@ -14,6 +15,12 @@ import {
   useTheme,
 } from "@mui/material";
 import ResponsiveTable from "../../../components/Table/ResponsiveTable/ResponsiveTable.component";
+import PremiumTooltip from "../../../components/PremiumTooltip/PremiumTooltip.component";
+import {
+  editButtonStyles,
+  rowActionButtonSx,
+  RowActions,
+} from "../../../components/Table/EditableTable/helpers";
 import {
   IconAlertTriangle,
   IconClock,
@@ -190,9 +197,7 @@ export const LicensesTab: React.FC<LicensesTabProps> = ({ overview, onRefresh })
                     <TableCell sx={tableHeaderCellStyles(theme)}>Vencimiento</TableCell>
                     <TableCell sx={tableHeaderCellStyles(theme)}>Estado</TableCell>
                     {canRequest && (
-                      <TableCell sx={tableHeaderCellStyles(theme)} align="right">
-                        Acciones
-                      </TableCell>
+                      <TableCell sx={[tableHeaderCellStyles(theme), { width: 0 }]} align="right" />
                     )}
                   </TableRow>
                 </TableHead>
@@ -239,16 +244,18 @@ export const LicensesTab: React.FC<LicensesTabProps> = ({ overview, onRefresh })
                         </TableCell>
                         {canRequest && (
                           <TableCell sx={tableCellStyles(theme)} align="right">
-                            <Button
-                              size="small"
-                              variant="text"
-                              startIcon={<IconPencil size={15} />}
-                              onClick={() => openDialog(license)}
-                              aria-label={`Solicitar cambio de la licencia ${license.licenseType}`}
-                              sx={{ textTransform: "none", fontWeight: 600 }}
-                            >
-                              Editar
-                            </Button>
+                            <RowActions>
+                              <PremiumTooltip title="Solicitar cambio">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => openDialog(license)}
+                                  aria-label={`Solicitar cambio de la licencia ${license.licenseType}`}
+                                  sx={[editButtonStyles(theme), rowActionButtonSx]}
+                                >
+                                  <IconPencil size={15} />
+                                </IconButton>
+                              </PremiumTooltip>
+                            </RowActions>
                           </TableCell>
                         )}
                       </TableRow>
