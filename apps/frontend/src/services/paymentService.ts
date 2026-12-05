@@ -56,6 +56,7 @@ export const createPayment = async (input: {
   socialCharges?: number;
   deductions?: number;
   regularSalary?: number;
+  applySocialCharges?: boolean;
 }): Promise<Payment> => {
   const response = await api.post("/payments", input);
   invalidateCache("/payments");
@@ -77,6 +78,7 @@ export const updatePayment = async (
     socialCharges?: number;
     deductions?: number;
     extraItems?: Array<{ label: string; amount: number }>;
+    applySocialCharges?: boolean;
     automaticFields?: PaymentAmountField[];
   },
 ): Promise<Payment> => {

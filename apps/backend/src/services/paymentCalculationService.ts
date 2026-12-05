@@ -28,10 +28,17 @@ const envNumber = (name: string, fallback: number): number => {
  * are not deducted automatically (0 by default), though each rule can be tuned
  * per deployment through the environment.
  */
+/**
+ * Payroll rules. Defaults follow Costa Rica: 48 h/week ordinary time (96 h per
+ * quincena, the same threshold the hours board uses for "horas extra"),
+ * overtime paid at time-and-a-half (Código de Trabajo art. 139) and the CCSS
+ * worker contribution of 10.83 % (SEM 5.50 + IVM 4.33 + Banco Popular 1.00),
+ * applied only when the slip has `applySocialCharges` enabled.
+ */
 export const getPayrollRules = () => ({
   regularHoursPerBiweek: envNumber("PAYROLL_REGULAR_HOURS_PER_BIWEEK", 96),
   overtimeMultiplier: envNumber("PAYROLL_OVERTIME_MULTIPLIER", 1.5),
-  socialChargesRate: 0,
+  socialChargesRate: envNumber("PAYROLL_SOCIAL_CHARGES_RATE", 0.1083),
 });
 
 export const AMOUNT_FIELDS = [
@@ -119,6 +126,7 @@ export const resolveAmounts = (
   hoursWorked: number,
   hourlyRate: number | null,
   overrides: PaymentOverrides = {},
+  options: { applySocialCharges?: boolean } = {},
 ) => {
   const rules = getPayrollRules();
   const regularHours = round2(Math.min(hoursWorked, rules.regularHoursPerBiweek));
@@ -132,12 +140,16 @@ export const resolveAmounts = (
 
   const regularSalary = pick("regularSalary", regularHours * rate);
   const overtimePay = pick("overtimePay", overtimeHours * rate * rules.overtimeMultiplier);
+  const applySocialCharges = Boolean(options.applySocialCharges);
   const amounts: PaymentAmounts = {
     regularSalary,
     overtimePay,
     mileage: pick("mileage", 0),
     others: pick("others", 0),
-    socialCharges: pick("socialCharges", (regularSalary + overtimePay) * rules.socialChargesRate),
+    socialCharges: pick(
+      "socialCharges",
+      applySocialCharges ? (regularSalary + overtimePay) * rules.socialChargesRate : 0,
+    ),
     deductions: pick("deductions", 0),
   };
 
@@ -201,6 +213,7 @@ export const calculateBiweeklyBreakdown = async (
   biweekNumber: number,
   year: number,
   overrides: PaymentOverrides = {},
+  options: { applySocialCharges?: boolean } = {},
 ): Promise<PaymentBreakdown> => {
   assertValidPeriod(biweekNumber, year);
 
@@ -212,7 +225,7 @@ export const calculateBiweeklyBreakdown = async (
   const hourlyRate = employee.hourlyRate != null ? Number(employee.hourlyRate) : null;
   const hoursWorked = await getBiweeklyHours(employeeId, biweekNumber, year);
   const { startDate, endDate } = getBiweeklyDates(year, biweekNumber);
-  const resolved = resolveAmounts(hoursWorked, hourlyRate, overrides);
+  const resolved = resolveAmounts(hoursWorked, hourlyRate, overrides, options);
 
   return {
     employeeId,

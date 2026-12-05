@@ -699,6 +699,10 @@ export const paymentRules = [
   amountField("others"),
   amountField("socialCharges"),
   amountField("deductions"),
+  body("applySocialCharges")
+    .optional()
+    .isBoolean()
+    .withMessage("applySocialCharges debe ser booleano"),
 ];
 
 export const paymentUpdateRules = [
@@ -722,6 +726,10 @@ export const paymentUpdateRules = [
   amountField("others"),
   amountField("socialCharges"),
   amountField("deductions"),
+  body("applySocialCharges")
+    .optional()
+    .isBoolean()
+    .withMessage("applySocialCharges debe ser booleano"),
   body("extraItems")
     .optional()
     .isArray({ max: 20 })

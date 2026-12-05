@@ -4,7 +4,8 @@ import type { SxProps, Theme } from "@mui/material/styles";
 import shieldLogo from "../../assets/images/boleta/logo-escudo.png";
 import brandLogo from "../../assets/images/boleta/logo-su-auto.png";
 import {
-  BOLETA_FOOTNOTES,
+  BOLETA_CCSS_NOTE,
+  BOLETA_CURRENCY_NOTE,
   TEMPLATE_CONCEPTS,
   PaymentAmountField,
   PaymentAmounts,
@@ -161,9 +162,8 @@ export const BoletaDocument: React.FC<BoletaDocumentProps> = ({
     </Box>
 
     <Box sx={{ textAlign: "right", fontSize: "0.75rem", mt: 0.5 }}>
-      {BOLETA_FOOTNOTES.map((note) => (
-        <Box key={note}>{note}</Box>
-      ))}
+      <Box>{BOLETA_CURRENCY_NOTE}</Box>
+      {amounts.socialCharges > 0 && <Box>{BOLETA_CCSS_NOTE}</Box>}
     </Box>
 
     <Box

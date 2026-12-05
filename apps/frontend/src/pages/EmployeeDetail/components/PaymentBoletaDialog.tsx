@@ -3,8 +3,10 @@ import { useDispatch } from "react-redux";
 import {
   Box,
   Button,
+  FormControlLabel,
   IconButton,
   MenuItem,
+  Switch,
   TextField,
   Tooltip,
   Typography,
@@ -45,7 +47,7 @@ import {
   formatMoney,
   getBiweeklyPeriodLabel,
 } from "../../../utils/paymentSlipPdf";
-import { getPeriodEndISO } from "../../../utils/boletaFormat";
+import { formatColones, getPeriodEndISO } from "../../../utils/boletaFormat";
 import {
   formatAmountNumber,
   handleAmountInput,
@@ -125,6 +127,7 @@ const resolvePreview = (
   payment: Payment,
   manual: Set<PaymentAmountField>,
   draft: Record<PaymentAmountField, string>,
+  applySocialCharges: boolean,
 ): PaymentAmounts => {
   const stored = amountsOf(payment);
   const rate = payment.hourlyRate ?? payment.employee?.hourlyRate ?? null;
@@ -141,12 +144,13 @@ const resolvePreview = (
     "overtimePay",
     rate !== null ? round2(overtimeHours * rate * (payment.overtimeMultiplier ?? 1.5)) : null,
   );
+  const ccssRate = payment.socialChargesRate ?? 0.1083;
   return {
     regularSalary,
     overtimePay,
     mileage: pick("mileage", 0),
     others: pick("others", 0),
-    socialCharges: 0,
+    socialCharges: applySocialCharges ? round2((regularSalary + overtimePay) * ccssRate) : 0,
     deductions: pick("deductions", 0),
   };
 };
@@ -174,6 +178,7 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
   );
   const [manual, setManual] = useState<Set<PaymentAmountField>>(new Set());
   const [extraDraft, setExtraDraft] = useState<ExtraDraft[]>([]);
+  const [applySocialCharges, setApplySocialCharges] = useState(false);
   const [confirmSend, setConfirmSend] = useState(false);
   const [notesDraft, setNotesDraft] = useState("");
   const [busy, setBusy] = useState<"save" | "send" | "download" | null>(null);
@@ -196,8 +201,12 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
 
   const previewAmounts = useMemo(
     () =>
-      current ? (editing ? resolvePreview(current, manual, draft) : amountsOf(current)) : null,
-    [current, editing, manual, draft],
+      current
+        ? editing
+          ? resolvePreview(current, manual, draft, applySocialCharges)
+          : amountsOf(current)
+        : null,
+    [current, editing, manual, draft, applySocialCharges],
   );
   const extraSum = editing
     ? round2(extraDraft.reduce((sum, row) => sum + (extraRowSignedAmount(row) ?? 0), 0))
@@ -233,6 +242,7 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
       }),
     );
     setNotesDraft(current.notes ?? "");
+    setApplySocialCharges(Boolean(current.applySocialCharges));
     setEditing(true);
   };
 
@@ -269,6 +279,9 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
       .map((row) => ({ label: row.label.trim(), amount: extraRowSignedAmount(row) ?? 0 }));
     if (JSON.stringify(extraItems) !== JSON.stringify(current.extraItems ?? [])) {
       input.extraItems = extraItems;
+    }
+    if (applySocialCharges !== Boolean(current.applySocialCharges)) {
+      input.applySocialCharges = applySocialCharges;
     }
     if ((current.notes ?? "") !== notesDraft) input.notes = notesDraft.trim() || null;
 
@@ -597,6 +610,48 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
               renderAmount={editing ? renderAmountEditor : undefined}
               extraItems={previewExtraItems}
             />
+
+            {editing && (
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 1.5,
+                  px: 1.5,
+                  py: 1,
+                  borderRadius: "10px",
+                  border: borders.hairline,
+                  backgroundColor: colors.surfaceSunken,
+                }}
+              >
+                <FormControlLabel
+                  control={
+                    <Switch
+                      size="small"
+                      checked={applySocialCharges}
+                      onChange={(event) => setApplySocialCharges(event.target.checked)}
+                    />
+                  }
+                  label={
+                    <Box>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        Aplicar cargas sociales (CCSS)
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: colors.textMuted }}>
+                        Descuenta {((current.socialChargesRate ?? 0.1083) * 100).toLocaleString("es-CR", { maximumFractionDigits: 2 })} % del salario ordinario y extraordinario
+                      </Typography>
+                    </Box>
+                  }
+                  sx={{ m: 0, gap: 1 }}
+                />
+                {applySocialCharges && (
+                  <Typography variant="body2" sx={{ fontWeight: 700, color: colors.text, whiteSpace: "nowrap" }}>
+                    −{formatColones(previewAmounts.socialCharges)}
+                  </Typography>
+                )}
+              </Box>
+            )}
 
             {editing && (
               <Box
