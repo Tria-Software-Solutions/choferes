@@ -714,8 +714,8 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
                           }
                           sx={{ minWidth: 140, flex: { xs: "1 1 130px", sm: "0 0 144px" } }}
                         >
-                          <MenuItem value="earning">Ingreso (+)</MenuItem>
-                          <MenuItem value="deduction">Deducción (−)</MenuItem>
+                          <MenuItem value="earning">Ingreso</MenuItem>
+                          <MenuItem value="deduction">Deducción</MenuItem>
                         </TextField>
                         <TextField
                           size="small"
