@@ -74,15 +74,15 @@ describe("buildPaymentSlipHtml", () => {
     expect(html).toContain("cid:boleta-logo-su-auto");
   });
 
-  it("muestra la tarjeta del PDF adjunto solo cuando hay PDF", () => {
+  it("menciona el PDF adjunto solo cuando hay PDF y no renderiza tarjeta HTML falsa", () => {
     const withPdf = buildPaymentSlipHtml({
       ...input,
       pdfBase64: "JVBERi0=",
       pdfFileName: "comprobante-de-pago-2026-09-30.pdf",
     });
-    expect(withPdf).toContain("comprobante-de-pago-2026-09-30.pdf");
-    expect(withPdf).toContain(">PDF<");
-    expect(buildPaymentSlipHtml(input)).not.toContain(">PDF<");
+    expect(withPdf).toContain("También lo encontrarás en el PDF adjunto.");
+    expect(withPdf).not.toContain(">PDF<");
+    expect(buildPaymentSlipHtml(input)).not.toContain("También lo encontrarás en el PDF adjunto.");
   });
 
   it("escapa el nombre del empleado", () => {
