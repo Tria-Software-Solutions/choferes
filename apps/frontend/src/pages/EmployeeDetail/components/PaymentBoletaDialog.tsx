@@ -392,7 +392,6 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
   const manualList = (current?.manualFields ?? [])
     .map((field) => FIELD_LABEL[field])
     .filter(Boolean);
-  const rate = current?.hourlyRate ?? current?.employee?.hourlyRate ?? null;
 
   const actions = current && (
     <Box
@@ -505,7 +504,7 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
               <Box
                 sx={{
                   display: "grid",
-                  gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(4, auto)" },
+                  gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, auto)" },
                   alignItems: "center",
                   justifyContent: { sm: "space-between" },
                   gap: { xs: 1.5, sm: 2.5 },
@@ -552,18 +551,6 @@ const PaymentBoletaDialog: React.FC<PaymentBoletaDialogProps> = ({ open, onClose
                   <Typography variant="body2" sx={{ fontWeight: 600, fontSize: "0.8125rem" }}>
                     {current.hoursWorked != null ? `${current.hoursWorked} h` : "—"}
                     {current.overtimeHours ? ` (${current.overtimeHours} h extra)` : ""}
-                  </Typography>
-                </Box>
-
-                <Box sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}>
-                  <Typography
-                    variant="caption"
-                    sx={{ fontSize: "0.6875rem", color: colors.textMuted, fontWeight: 500 }}
-                  >
-                    Tarifa por hora
-                  </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 600, fontSize: "0.8125rem" }}>
-                    {rate != null ? `${formatMoney(rate, "CRC")}/h` : "—"}
                   </Typography>
                 </Box>
               </Box>
