@@ -1,19 +1,20 @@
 import React from "react";
 import { Box, useTheme } from "@mui/material";
+import { alpha } from "@mui/material/styles";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { StatTone, useToneColors } from "./StatCard.component";
 
 interface StatusBadgeProps {
   label: React.ReactNode;
   tone?: StatTone;
-  /** Leading icon instead of the status dot. */
+  /** Optional leading icon. */
   icon?: React.ReactNode;
   size?: "small" | "medium";
   sx?: SxProps<Theme>;
 }
 
-// Pill used for every status in the app (activo/inactivo, vigente/vencida,
-// pendiente/enviado…): tinted background, colored dot and label.
+// Tag used for every status in the app (activo/inactivo, vigente/vencida,
+// sin enviar/enviada…): subtle tinted surface, hairline border and crisp label.
 export const StatusBadge: React.FC<StatusBadgeProps> = ({
   label,
   tone = "default",
@@ -23,6 +24,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 }) => {
   const { colors } = useTheme().tokens;
   const toneColors = useToneColors()(tone);
+  const fg = tone === "default" ? colors.textMuted : toneColors.fg;
   return (
     <Box
       component="span"
@@ -30,28 +32,25 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
         {
           display: "inline-flex",
           alignItems: "center",
-          gap: 0.75,
+          gap: 0.5,
           height: size === "small" ? 22 : 24,
-          px: size === "small" ? 0.9 : 1,
-          borderRadius: "999px",
-          fontSize: size === "small" ? "0.6875rem" : "0.75rem",
+          px: size === "small" ? 0.85 : 1,
+          borderRadius: "6px",
+          border: "1px solid",
+          borderColor: tone === "default" ? "divider" : alpha(fg, 0.22),
+          fontSize: size === "small" ? "0.7rem" : "0.75rem",
           fontWeight: 600,
+          letterSpacing: "0.01em",
           lineHeight: 1,
           whiteSpace: "nowrap",
-          color: tone === "default" ? colors.textMuted : toneColors.fg,
+          color: fg,
           backgroundColor: toneColors.bg,
-          "& svg": { width: 12, height: 12, strokeWidth: 2.25 },
+          "& svg": { width: 12, height: 12, strokeWidth: 2 },
         },
         ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
       ]}
     >
-      {icon ?? (
-        <Box
-          component="span"
-          aria-hidden
-          sx={{ width: 6, height: 6, borderRadius: "50%", backgroundColor: "currentColor", flexShrink: 0 }}
-        />
-      )}
+      {icon}
       {label}
     </Box>
   );

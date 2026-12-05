@@ -277,9 +277,12 @@ const PaymentsTab: React.FC<PaymentsTabProps> = ({ employee, onEmployeeRefresh }
                           </Tooltip>
                           {payment.status === "pending" && payment.emailSentAt && (
                             <Tooltip title="Se modificó después de enviarla: reenvíala para que el empleado reciba la versión actual">
-                              <span>
-                                <StatusBadge label="Cambios sin reenviar" tone="info" size="small" />
-                              </span>
+                              <Typography
+                                variant="caption"
+                                sx={{ color: "info.main", fontWeight: 500, whiteSpace: "nowrap" }}
+                              >
+                                Cambios sin reenviar
+                              </Typography>
                             </Tooltip>
                           )}
                           {payment.isManual && (
