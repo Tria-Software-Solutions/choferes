@@ -6,7 +6,7 @@ import brandLogo from "../../assets/images/boleta/logo-su-auto.png";
 import {
   BOLETA_CCSS_NOTE,
   BOLETA_CURRENCY_NOTE,
-  TEMPLATE_CONCEPTS,
+  PAYMENT_CONCEPTS,
   PaymentAmountField,
   PaymentAmounts,
   PaymentExtraItem,
@@ -130,16 +130,21 @@ export const BoletaDocument: React.FC<BoletaDocumentProps> = ({
             {employeeName}
           </Box>
         </tr>
-        {TEMPLATE_CONCEPTS.map(({ field, label }) => (
-          <tr key={field}>
-            <Box component="th" scope="row" sx={{ ...cellSx, fontWeight: 700, textAlign: "left" }}>
-              {label}
-            </Box>
-            <Box component="td" sx={{ ...cellSx, ...(renderAmount && { py: 0.25 }) }}>
-              {renderAmount ? renderAmount(field) : formatColones(amounts[field])}
-            </Box>
-          </tr>
-        ))}
+        {PAYMENT_CONCEPTS.filter(
+          ({ field }) => field !== "socialCharges" || amounts.socialCharges > 0,
+        ).map(({ field, label }) => {
+          const isEditable = Boolean(renderAmount) && field !== "socialCharges";
+          return (
+            <tr key={field}>
+              <Box component="th" scope="row" sx={{ ...cellSx, fontWeight: 700, textAlign: "left" }}>
+                {label}
+              </Box>
+              <Box component="td" sx={{ ...cellSx, ...(isEditable && { py: 0.25 }) }}>
+                {isEditable && renderAmount ? renderAmount(field) : formatColones(amounts[field])}
+              </Box>
+            </tr>
+          );
+        })}
         {extraItems.map((item, index) => (
               <tr key={`extra-${index}`}>
                 <Box component="th" scope="row" sx={{ ...cellSx, fontWeight: 700, textAlign: "left", overflowWrap: "anywhere" }}>

@@ -145,6 +145,7 @@ export const buildPaymentSlipHtml = (input: PaymentSlipEmailInput): string => {
                 ${row("Salario extraordinario", formatColones(input.overtimePay))}
                 ${row("Kilometraje", formatColones(input.mileage))}
                 ${row("Otros", formatColones(input.others))}
+                ${input.socialCharges > 0 ? row("Cargas Sociales", formatColones(input.socialCharges)) : ""}
                 ${row("Rebajos", formatColones(input.deductions))}
                 ${(input.extraItems ?? []).map((item) => row(escapeHtml(item.label), formatColones(item.amount))).join("")}
                 ${row("Total a pagar", formatColones(input.totalPayable), true)}
